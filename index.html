@@ -1,0 +1,1335 @@
+```html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>サロン伝票＆集計</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Google Fonts (Inter & Noto Sans JP) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    /* 下部ナビ＆ライブフッター分の余白 */
+    .pb-entry-safe {
+      padding-bottom: calc(8.25rem + env(safe-area-inset-bottom));
+    }
+    .pb-summary-safe {
+      padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+    }
+    .bottom-nav-safe {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .live-footer-pos {
+      bottom: calc(4rem + env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== 固定ヘッダー ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i class="fa-solid fa-receipt text-sm"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-bold text-slate-900 leading-tight truncate">サロン伝票＆集計</h1>
+          <p class="text-[11px] font-medium text-indigo-600 leading-tight" id="header-context">伝票入力</p>
+        </div>
+      </div>
+      <!-- 自動保存ステータス -->
+      <div id="save-status" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full flex items-center gap-1 transition-opacity duration-300 opacity-0 shrink-0">
+        <i class="fa-solid fa-check text-[10px]"></i>
+        <span>保存済み</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-3 pt-4">
+
+    <!-- ==================== Tab 1: 伝票入力 ==================== -->
+    <section id="tab-entry" class="space-y-4 pb-entry-safe">
+      <!-- 日付ピッカーバー -->
+      <div class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200 flex items-center justify-between gap-2">
+        <button type="button" id="btn-entry-prev" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center transition" aria-label="前日">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <div class="flex-1 flex flex-col items-center">
+          <input type="date" id="entry-date-input" class="text-base font-bold text-slate-900 bg-transparent text-center focus:outline-none cursor-pointer w-full min-h-[32px]">
+          <span id="entry-weekday-label" class="text-xs text-slate-500 font-medium"></span>
+        </div>
+        <button type="button" id="btn-entry-next" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center transition" aria-label="翌日">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+
+      <!-- 伝票行コンテナ -->
+      <div id="slip-rows-container" class="space-y-3">
+        <!-- JSで動的に生成 -->
+      </div>
+
+      <!-- 伝票行を追加ボタン -->
+      <button type="button" id="btn-add-row" class="w-full min-h-[48px] rounded-2xl border-2 border-dashed border-slate-300 bg-white text-slate-700 font-bold text-sm hover:border-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 active:scale-[0.99] transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-plus"></i>
+        <span>伝票行を追加する</span>
+      </button>
+    </section>
+
+    <!-- ==================== Tab 2: 日別集計 ==================== -->
+    <section id="tab-daily" class="hidden space-y-4 pb-summary-safe">
+      <!-- 日付ピッカーバー（Tab 1と同期） -->
+      <div class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200 flex items-center justify-between gap-2">
+        <button type="button" id="btn-daily-prev" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center transition" aria-label="前日">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <div class="flex-1 flex flex-col items-center">
+          <input type="date" id="daily-date-input" class="text-base font-bold text-slate-900 bg-transparent text-center focus:outline-none cursor-pointer w-full min-h-[32px]">
+          <span id="daily-weekday-label" class="text-xs text-slate-500 font-medium"></span>
+        </div>
+        <button type="button" id="btn-daily-next" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center transition" aria-label="翌日">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+
+      <!-- 総売上サマリーカード -->
+      <div class="bg-gradient-to-br from-slate-800 to-indigo-900 text-white rounded-3xl p-5 shadow-md space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-indigo-200">本日の総売上（施術＋指名料＋店販）</span>
+          <span id="daily-override-badge" class="hidden text-[10px] font-bold bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-full">
+            カード手動調整中
+          </span>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <p class="text-4xl font-bold tracking-tight" id="daily-total-sales">¥0</p>
+          <p class="text-sm font-medium text-indigo-200">
+            <span id="daily-total-count-top" class="text-2xl font-bold text-white mr-0.5">0</span>名
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/15">
+          <div class="bg-white/10 rounded-xl p-2.5">
+            <p class="text-[10px] text-emerald-200 font-medium">現金売上</p>
+            <p class="text-sm font-bold mt-0.5" id="daily-cash-sales">¥0</p>
+          </div>
+          <div class="bg-white/10 rounded-xl p-2.5">
+            <p class="text-[10px] text-indigo-200 font-medium">カード売上</p>
+            <p class="text-sm font-bold mt-0.5" id="daily-card-sales">¥0</p>
+          </div>
+          <div class="bg-white/10 rounded-xl p-2.5">
+            <p class="text-[10px] text-slate-200 font-medium">店販売上</p>
+            <p class="text-sm font-bold mt-0.5" id="daily-retail-sales">¥0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 指名・フリー人数内訳カード -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-users text-indigo-600"></i>
+            指名・フリー人数内訳
+          </h2>
+          <span class="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full">
+            合計 <span id="daily-people-total">0</span>人
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <p class="text-[11px] font-medium text-slate-500">フリー人数</p>
+            <p class="text-2xl font-bold text-slate-800 mt-0.5"><span id="daily-free-count">0</span><span class="text-xs font-medium text-slate-500 ml-0.5">人</span></p>
+          </div>
+          <div class="bg-indigo-50 rounded-xl p-3 border border-indigo-200">
+            <p class="text-[11px] font-medium text-indigo-700">指名合計人数</p>
+            <p class="text-2xl font-bold text-indigo-900 mt-0.5"><span id="daily-nom-total-count">0</span><span class="text-xs font-medium text-indigo-700 ml-0.5">人</span></p>
+          </div>
+        </div>
+
+        <div class="pt-1 space-y-2">
+          <p class="text-[11px] font-bold text-slate-500">金額別指名内訳</p>
+          <div class="flex flex-wrap gap-2" id="daily-nom-breakdown">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- カード売上の手動調整パネル -->
+      <div class="bg-amber-50/90 rounded-2xl p-4 border border-amber-200 shadow-sm space-y-3">
+        <div>
+          <h2 class="text-sm font-bold text-amber-900 flex items-center gap-1.5">
+            <i class="fa-solid fa-pen-to-square"></i>
+            カード売上の手動調整
+          </h2>
+          <p class="text-[11px] text-amber-800/80 mt-1 leading-relaxed">
+            他会計との合算などでカード合計を書き換えたい場合に入力してください。総売上と月間集計に反映されます。
+          </p>
+        </div>
+
+        <div class="bg-white rounded-xl p-3 border border-amber-200 space-y-2.5">
+          <div class="flex justify-between items-center text-xs">
+            <span class="text-slate-500 font-medium">伝票からの自動計算カード額</span>
+            <span class="font-bold text-slate-800" id="daily-auto-card-sales">¥0</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">¥</span>
+              <input type="number" id="input-card-override" placeholder="手動金額を入力" inputmode="numeric"
+                class="w-full min-h-[44px] pl-7 pr-3 rounded-xl border border-slate-300 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400">
+            </div>
+            <button type="button" id="btn-apply-card-override" class="min-h-[44px] px-5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-sm rounded-xl shadow-sm transition shrink-0">
+              適用
+            </button>
+          </div>
+
+          <button type="button" id="btn-reset-card-override" class="hidden w-full min-h-[44px] text-xs font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 rounded-xl transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>自動計算に戻す</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== Tab 3: 月間集計 ==================== -->
+    <section id="tab-monthly" class="hidden space-y-4 pb-summary-safe">
+      <!-- 年月ピッカーバー -->
+      <div class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200 flex items-center justify-between gap-2">
+        <button type="button" id="btn-monthly-prev" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center transition" aria-label="前月">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <input type="month" id="monthly-picker" class="text-base font-bold text-slate-900 bg-transparent text-center focus:outline-none cursor-pointer flex-1 min-h-[40px]">
+        <button type="button" id="btn-monthly-next" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center transition" aria-label="翌月">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+
+      <!-- 月間総売上サマリーカード -->
+      <div class="bg-gradient-to-br from-slate-800 to-slate-900 text-white rounded-3xl p-5 shadow-md space-y-4">
+        <p class="text-xs font-medium text-slate-300" id="monthly-summary-title">月間総売上</p>
+        <div class="flex items-baseline justify-between">
+          <p class="text-4xl font-bold tracking-tight" id="monthly-total-sales">¥0</p>
+          <p class="text-sm font-medium text-slate-300">
+            <span id="monthly-total-count-top" class="text-2xl font-bold text-white mr-0.5">0</span>名
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/15">
+          <div class="bg-white/10 rounded-xl p-2.5">
+            <p class="text-[10px] text-emerald-300 font-medium">現金売上</p>
+            <p class="text-sm font-bold mt-0.5" id="monthly-cash-sales">¥0</p>
+          </div>
+          <div class="bg-white/10 rounded-xl p-2.5">
+            <p class="text-[10px] text-indigo-300 font-medium">カード売上</p>
+            <p class="text-sm font-bold mt-0.5" id="monthly-card-sales">¥0</p>
+          </div>
+          <div class="bg-white/10 rounded-xl p-2.5">
+            <p class="text-[10px] text-slate-300 font-medium">店販売上</p>
+            <p class="text-sm font-bold mt-0.5" id="monthly-retail-sales">¥0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 月間 指名・フリー人数内訳カード -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-users text-indigo-600"></i>
+            月間 指名・フリー人数内訳
+          </h2>
+          <span class="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full">
+            合計 <span id="monthly-people-total">0</span>人
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <p class="text-[11px] font-medium text-slate-500">フリー人数</p>
+            <p class="text-2xl font-bold text-slate-800 mt-0.5"><span id="monthly-free-count">0</span><span class="text-xs font-medium text-slate-500 ml-0.5">人</span></p>
+          </div>
+          <div class="bg-indigo-50 rounded-xl p-3 border border-indigo-200">
+            <p class="text-[11px] font-medium text-indigo-700">指名合計人数</p>
+            <p class="text-2xl font-bold text-indigo-900 mt-0.5"><span id="monthly-nom-total-count">0</span><span class="text-xs font-medium text-indigo-700 ml-0.5">人</span></p>
+          </div>
+        </div>
+
+        <div class="pt-1 space-y-2">
+          <p class="text-[11px] font-bold text-slate-500">金額別指名内訳</p>
+          <div class="flex flex-wrap gap-2" id="monthly-nom-breakdown">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 日別一覧 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+          <h2 class="text-xs font-bold text-slate-700">日別一覧（タップで入力画面へ）</h2>
+          <span class="text-[11px] font-bold text-slate-500" id="monthly-active-days">0日</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                <th class="py-2.5 px-3 font-semibold">日付</th>
+                <th class="py-2.5 px-2 font-semibold text-right">総売上</th>
+                <th class="py-2.5 px-2 font-semibold text-right">カード</th>
+                <th class="py-2.5 px-3 font-semibold text-right">人数</th>
+              </tr>
+            </thead>
+            <tbody id="monthly-table-body" class="divide-y divide-slate-100">
+              <!-- JSで動的生成 -->
+            </tbody>
+          </table>
+        </div>
+        <div id="monthly-empty-state" class="hidden py-10 text-center text-slate-400 text-xs">
+          <i class="fa-regular fa-folder-open text-2xl mb-2 block"></i>
+          この月の伝票データはありません
+        </div>
+      </div>
+
+      <!-- CSVダウンロード -->
+      <button type="button" id="btn-export-csv" class="w-full min-h-[48px] bg-white border border-slate-300 text-slate-800 font-bold text-sm rounded-2xl shadow-sm hover:bg-slate-50 active:scale-[0.99] transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-file-csv text-emerald-600 text-base"></i>
+        <span>CSVダウンロード</span>
+      </button>
+
+      <!-- データ管理・バックアップ -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-database text-indigo-600"></i>
+              データ管理・バックアップ
+            </h2>
+            <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
+              機種変更やデータ消失に備えて、全期間の伝票とカード手動調整データをJSONファイルで保存・復元できます。
+            </p>
+          </div>
+          <span id="backup-days-badge" class="shrink-0 text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-full">
+            保存: 0日分
+          </span>
+        </div>
+
+        <div class="space-y-2.5 pt-1">
+          <button type="button" id="btn-export-json" class="w-full min-h-[48px] px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-cloud-arrow-down text-base"></i>
+            <span>全データをバックアップ（JSON保存）</span>
+          </button>
+
+          <button type="button" id="btn-trigger-import" class="w-full min-h-[48px] px-4 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-bold text-sm rounded-xl border border-slate-300 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-cloud-arrow-up text-base text-slate-600"></i>
+            <span>バックアップから復元（JSON読込）</span>
+          </button>
+          <input type="file" id="input-import-json" accept=".json,application/json" class="hidden">
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== Tab 1用 コンパクト・ライブフッター ==================== -->
+  <div id="entry-live-footer" class="fixed left-0 right-0 z-30 live-footer-pos px-3 pointer-events-none">
+    <div class="max-w-lg mx-auto bg-slate-900/95 backdrop-blur-md text-white rounded-2xl px-4 py-2.5 shadow-lg border border-slate-700/80 flex items-center justify-between pointer-events-auto">
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] text-slate-300 font-medium">本日の客数</span>
+        <span class="text-sm font-bold text-emerald-400"><span id="live-footer-count">0</span>人</span>
+      </div>
+      <div class="w-px h-4 bg-slate-700"></div>
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] text-slate-300 font-medium">本日の合計売上</span>
+        <span class="text-base font-bold text-white" id="live-footer-total">¥0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 下部固定タブナビゲーション ==================== -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 bottom-nav-safe shadow-[0_-4px_12px_rgba(15,23,42,0.05)]">
+    <div class="max-w-lg mx-auto grid grid-cols-3 h-16">
+      <button type="button" data-tab="entry" class="tab-btn min-h-[44px] flex flex-col items-center justify-center gap-1 text-indigo-600 transition">
+        <i class="fa-solid fa-pen-to-square text-lg"></i>
+        <span class="text-[11px] font-bold">伝票入力</span>
+      </button>
+      <button type="button" data-tab="daily" class="tab-btn min-h-[44px] flex flex-col items-center justify-center gap-1 text-slate-400 transition">
+        <i class="fa-solid fa-chart-pie text-lg"></i>
+        <span class="text-[11px] font-medium">日別集計</span>
+      </button>
+      <button type="button" data-tab="monthly" class="tab-btn min-h-[44px] flex flex-col items-center justify-center gap-1 text-slate-400 transition">
+        <i class="fa-solid fa-calendar-days text-lg"></i>
+        <span class="text-[11px] font-medium">月間集計</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== カスタム確認モーダル（confirm代替） ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">データの復元確認</h3>
+          <p id="confirm-modal-message" class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            現在のデータを上書きして復元しますか？
+          </p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" id="btn-modal-cancel" class="min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          キャンセル
+        </button>
+        <button type="button" id="btn-modal-confirm" class="min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+          復元する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知 ==================== -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg transition-all duration-300 opacity-0 pointer-events-none transform -translate-y-2 max-w-[90vw] text-center">
+    通知
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 定数・状態管理
+      // ==========================================
+      const STORAGE_KEY = 'salon_slip_app_data_v1';
+      const DEFAULT_ROW_COUNT = 10;
+      const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+      let appData = {};
+      let currentTab = 'entry';
+      let currentDate = getTodayString();
+      let currentMonth = currentDate.slice(0, 7);
+      let saveStatusTimer = null;
+      let toastTimer = null;
+      let pendingConfirmAction = null;
+
+      // ==========================================
+      // ユーティリティ関数
+      // ==========================================
+      function getTodayString() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function shiftDate(dateStr, deltaDays) {
+        const parts = String(dateStr || getTodayString()).split('-').map(Number);
+        const y = parts[0] || 2026;
+        const m = parts[1] || 1;
+        const d = parts[2] || 1;
+        const dt = new Date(y, m - 1, d + deltaDays);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      }
+
+      function getWeekdayLabel(dateStr) {
+        const parts = String(dateStr || getTodayString()).split('-').map(Number);
+        const dt = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+        return `${WEEKDAYS[dt.getDay()]}曜日`;
+      }
+
+      function formatYen(value) {
+        const n = Number(value) || 0;
+        return '¥' + n.toLocaleString('ja-JP');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = message;
+        el.classList.remove('opacity-0', '-translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('opacity-100', 'translate-y-0');
+          el.classList.add('opacity-0', '-translate-y-2');
+        }, 2200);
+      }
+
+      function openConfirmModal(message, onConfirm) {
+        const modal = document.getElementById('confirm-modal');
+        const msgEl = document.getElementById('confirm-modal-message');
+        if (!modal || !msgEl) return;
+        msgEl.textContent = message;
+        pendingConfirmAction = onConfirm;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        const modal = document.getElementById('confirm-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        pendingConfirmAction = null;
+      }
+
+      // ==========================================
+      // データ永続化（localStorage）
+      // ==========================================
+      function createEmptyRow() {
+        return {
+          id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: '',
+          amount: '',
+          nominationType: 'free', // 'free' | '1000' | '500' | 'custom'
+          nominationCustom: '',
+          payment: 'cash', // 'cash' | 'card'
+          retail: '',
+          note: ''
+        };
+      }
+
+      function getDayData(dateStr) {
+        if (!appData[dateStr] || typeof appData[dateStr] !== 'object') {
+          appData[dateStr] = {
+            rows: Array.from({ length: DEFAULT_ROW_COUNT }, createEmptyRow),
+            cardOverride: null
+          };
+        }
+        if (!Array.isArray(appData[dateStr].rows)) {
+          appData[dateStr].rows = Array.from({ length: DEFAULT_ROW_COUNT }, createEmptyRow);
+        }
+        return appData[dateStr];
+      }
+
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            appData = {};
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          appData = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+        } catch (err) {
+          console.error('localStorage load error:', err);
+          appData = {};
+        }
+      }
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+          const statusEl = document.getElementById('save-status');
+          if (statusEl) {
+            statusEl.classList.remove('opacity-0');
+            clearTimeout(saveStatusTimer);
+            saveStatusTimer = setTimeout(() => {
+              statusEl.classList.add('opacity-0');
+            }, 1200);
+          }
+        } catch (err) {
+          console.error('localStorage save error:', err);
+          showToast('データの保存に失敗しました');
+        }
+      }
+
+      // ==========================================
+      // 集計ロジック
+      // ==========================================
+      function getNominationFee(row) {
+        if (!row) return 0;
+        if (row.nominationType === '1000') return 1000;
+        if (row.nominationType === '500') return 500;
+        if (row.nominationType === 'custom') return Number(row.nominationCustom) || 0;
+        return 0;
+      }
+
+      function getRowSubtotal(row) {
+        const amount = Number(row && row.amount) || 0;
+        const nom = getNominationFee(row);
+        const retail = Number(row && row.retail) || 0;
+        return amount + nom + retail;
+      }
+
+      // 人数カウント条件: 名前・金額・店販のいずれかが入力されている行を1人としてカウント
+      function isRowActive(row) {
+        if (!row) return false;
+        const hasName = String(row.name || '').trim() !== '';
+        const hasAmount = String(row.amount || '').trim() !== '' && (Number(row.amount) || 0) > 0;
+        const hasRetail = String(row.retail || '').trim() !== '' && (Number(row.retail) || 0) > 0;
+        return hasName || hasAmount || hasRetail;
+      }
+
+      function calculateDaySummary(dateStr) {
+        const day = appData[dateStr];
+        if (!day || !Array.isArray(day.rows)) {
+          return {
+            totalCount: 0,
+            freeCount: 0,
+            nomTotalCount: 0,
+            nom1000Count: 0,
+            nom500Count: 0,
+            nomCustomCount: 0,
+            nomCustomMap: {},
+            baseTotal: 0,
+            nominationTotal: 0,
+            retailTotal: 0,
+            cashSales: 0,
+            autoCardSales: 0,
+            cardSales: 0,
+            totalSales: 0,
+            isOverridden: false
+          };
+        }
+
+        let totalCount = 0;
+        let freeCount = 0;
+        let nomTotalCount = 0;
+        let nom1000Count = 0;
+        let nom500Count = 0;
+        let nomCustomCount = 0;
+        const nomCustomMap = {};
+        let baseTotal = 0;
+        let nominationTotal = 0;
+        let retailTotal = 0;
+        let cashSales = 0;
+        let autoCardSales = 0;
+
+        day.rows.forEach((row) => {
+          if (!isRowActive(row)) return;
+          totalCount++;
+
+          const amount = Number(row.amount) || 0;
+          const nom = getNominationFee(row);
+          const retail = Number(row.retail) || 0;
+          const subtotal = amount + nom + retail;
+
+          baseTotal += amount;
+          nominationTotal += nom;
+          retailTotal += retail;
+
+          if (row.nominationType === '1000') {
+            nomTotalCount++;
+            nom1000Count++;
+          } else if (row.nominationType === '500') {
+            nomTotalCount++;
+            nom500Count++;
+          } else if (row.nominationType === 'custom' && nom > 0) {
+            nomTotalCount++;
+            nomCustomCount++;
+            nomCustomMap[nom] = (nomCustomMap[nom] || 0) + 1;
+          } else {
+            freeCount++;
+          }
+
+          if (row.payment === 'card') {
+            autoCardSales += subtotal;
+          } else {
+            cashSales += subtotal;
+          }
+        });
+
+        const hasOverride =
+          day.cardOverride !== null &&
+          day.cardOverride !== undefined &&
+          String(day.cardOverride).trim() !== '';
+        const cardSales = hasOverride ? (Number(day.cardOverride) || 0) : autoCardSales;
+        const totalSales = cashSales + cardSales;
+
+        return {
+          totalCount,
+          freeCount,
+          nomTotalCount,
+          nom1000Count,
+          nom500Count,
+          nomCustomCount,
+          nomCustomMap,
+          baseTotal,
+          nominationTotal,
+          retailTotal,
+          cashSales,
+          autoCardSales,
+          cardSales,
+          totalSales,
+          isOverridden: hasOverride
+        };
+      }
+
+      function renderNominationBreakdown(containerId, nom1000Count, nom500Count, nomCustomMap) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+
+        const badges = [
+          `<span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold">¥1,000指名: ${nom1000Count}人</span>`,
+          `<span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold">¥500指名: ${nom500Count}人</span>`
+        ];
+
+        const customFees = Object.keys(nomCustomMap || {})
+          .map(Number)
+          .filter((n) => n > 0)
+          .sort((a, b) => b - a);
+
+        customFees.forEach((fee) => {
+          badges.push(
+            `<span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold">${formatYen(fee)}指名: ${nomCustomMap[fee]}人</span>`
+          );
+        });
+
+        container.innerHTML = badges.join('');
+      }
+
+      function getSavedDayCount() {
+        return Object.keys(appData).filter((dateStr) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+          const s = calculateDaySummary(dateStr);
+          return s.totalCount > 0 || s.isOverridden;
+        }).length;
+      }
+
+      // ==========================================
+      // タブ切り替え
+      // ==========================================
+      function switchTab(tabName) {
+        currentTab = tabName;
+
+        document.getElementById('tab-entry').classList.toggle('hidden', tabName !== 'entry');
+        document.getElementById('tab-daily').classList.toggle('hidden', tabName !== 'daily');
+        document.getElementById('tab-monthly').classList.toggle('hidden', tabName !== 'monthly');
+        document.getElementById('entry-live-footer').classList.toggle('hidden', tabName !== 'entry');
+
+        const labels = {
+          entry: '伝票入力',
+          daily: '日別集計',
+          monthly: '月間集計'
+        };
+        document.getElementById('header-context').textContent = labels[tabName] || '伝票入力';
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle('text-indigo-600', active);
+          btn.classList.toggle('text-slate-400', !active);
+          const span = btn.querySelector('span');
+          if (span) {
+            span.classList.toggle('font-bold', active);
+            span.classList.toggle('font-medium', !active);
+          }
+        });
+
+        if (tabName === 'entry') renderEntryTab();
+        if (tabName === 'daily') renderDailyTab();
+        if (tabName === 'monthly') renderMonthlyTab();
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // ==========================================
+      // Tab 1: 伝票入力 描画
+      // ==========================================
+      function updateLiveFooter() {
+        const s = calculateDaySummary(currentDate);
+        document.getElementById('live-footer-count').textContent = s.totalCount;
+        document.getElementById('live-footer-total').textContent = formatYen(s.totalSales);
+      }
+
+      function createSlipCardElement(row, index, dayData) {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-3 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100 transition';
+        card.dataset.rowId = row.id;
+
+        const isCard = row.payment === 'card';
+        const isCustom = row.nominationType === 'custom';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">#${index + 1}</span>
+              <span class="row-subtotal text-sm font-bold text-indigo-700">${formatYen(getRowSubtotal(row))}</span>
+            </div>
+            <button type="button" class="btn-clear-row min-h-[36px] px-2.5 rounded-lg text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition flex items-center gap-1" aria-label="行をクリア">
+              <i class="fa-regular fa-trash-can"></i>
+              <span>クリア</span>
+            </button>
+          </div>
+
+          <!-- 名前 -->
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">名前</label>
+            <input type="text" data-field="name" value="${escapeHtml(row.name)}" placeholder="お客様名"
+              class="w-full min-h-[44px] px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 placeholder:text-slate-300 placeholder:font-normal focus:outline-none focus:bg-white focus:border-indigo-400">
+          </div>
+
+          <!-- 金額 & 店販 -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">金額</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">¥</span>
+                <input type="number" data-field="amount" value="${escapeHtml(row.amount)}" placeholder="0" inputmode="numeric"
+                  class="w-full min-h-[44px] pl-7 pr-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-400">
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">店販</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">¥</span>
+                <input type="number" data-field="retail" value="${escapeHtml(row.retail)}" placeholder="0" inputmode="numeric"
+                  class="w-full min-h-[44px] pl-7 pr-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-400">
+              </div>
+            </div>
+          </div>
+
+          <!-- 指名 -->
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">指名</label>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${[
+                { key: 'free', label: 'フリー' },
+                { key: '1000', label: '¥1,000' },
+                { key: '500', label: '¥500' },
+                { key: 'custom', label: '任意' }
+              ].map((opt) => {
+                const active = row.nominationType === opt.key;
+                return `<button type="button" data-nom="${opt.key}" class="min-h-[44px] rounded-xl text-xs font-bold border transition ${
+                  active
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                }">${opt.label}</button>`;
+              }).join('')}
+            </div>
+            <div class="nom-custom-wrap mt-2 ${isCustom ? '' : 'hidden'}">
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400 text-xs font-bold">¥</span>
+                <input type="number" data-field="nominationCustom" value="${escapeHtml(row.nominationCustom)}" placeholder="任意の指名料を入力" inputmode="numeric"
+                  class="w-full min-h-[44px] pl-7 pr-3 rounded-xl bg-indigo-50 border border-indigo-200 text-sm font-bold text-indigo-900 focus:outline-none focus:border-indigo-400">
+              </div>
+            </div>
+          </div>
+
+          <!-- 支払 & 備考 -->
+          <div class="grid grid-cols-1 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">支払</label>
+              <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+                <button type="button" data-pay="cash" class="min-h-[40px] rounded-lg text-xs font-bold transition ${
+                  !isCard ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600'
+                }">現金</button>
+                <button type="button" data-pay="card" class="min-h-[40px] rounded-lg text-xs font-bold transition ${
+                  isCard ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600'
+                }">カード</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">備考</label>
+              <input type="text" data-field="note" value="${escapeHtml(row.note)}" placeholder="メモ・備考"
+                class="w-full min-h-[44px] px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 placeholder:text-slate-300 focus:outline-none focus:bg-white focus:border-indigo-400">
+            </div>
+          </div>
+        `;
+
+        // 入力イベント
+        card.querySelectorAll('input[data-field]').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const field = e.target.dataset.field;
+            row[field] = e.target.value;
+            card.querySelector('.row-subtotal').textContent = formatYen(getRowSubtotal(row));
+            updateLiveFooter();
+            saveData();
+          });
+        });
+
+        // 指名ボタンイベント
+        card.querySelectorAll('button[data-nom]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nomType = btn.dataset.nom;
+            row.nominationType = nomType;
+            card.querySelectorAll('button[data-nom]').forEach((b) => {
+              const active = b.dataset.nom === nomType;
+              b.className = `min-h-[44px] rounded-xl text-xs font-bold border transition ${
+                active
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+              }`;
+            });
+            const customWrap = card.querySelector('.nom-custom-wrap');
+            customWrap.classList.toggle('hidden', nomType !== 'custom');
+            if (nomType === 'custom') {
+              const ci = customWrap.querySelector('input');
+              if (ci) ci.focus();
+            }
+            card.querySelector('.row-subtotal').textContent = formatYen(getRowSubtotal(row));
+            updateLiveFooter();
+            saveData();
+          });
+        });
+
+        // 支払ボタンイベント
+        card.querySelectorAll('button[data-pay]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const payType = btn.dataset.pay;
+            row.payment = payType;
+            card.querySelectorAll('button[data-pay]').forEach((b) => {
+              const active = b.dataset.pay === payType;
+              if (b.dataset.pay === 'cash') {
+                b.className = `min-h-[40px] rounded-lg text-xs font-bold transition ${
+                  active ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600'
+                }`;
+              } else {
+                b.className = `min-h-[40px] rounded-lg text-xs font-bold transition ${
+                  active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600'
+                }`;
+              }
+            });
+            updateLiveFooter();
+            saveData();
+          });
+        });
+
+        // 行クリアボタン
+        const clearBtn = card.querySelector('.btn-clear-row');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', () => {
+            const targetIdx = dayData.rows.indexOf(row);
+            if (targetIdx === -1) return;
+            dayData.rows[targetIdx] = createEmptyRow();
+            saveData();
+            renderEntryTab();
+            showToast(`#${index + 1} をクリアしました`);
+          });
+        }
+
+        return card;
+      }
+
+      function renderEntryTab() {
+        document.getElementById('entry-date-input').value = currentDate;
+        document.getElementById('entry-weekday-label').textContent = getWeekdayLabel(currentDate);
+
+        const dayData = getDayData(currentDate);
+        const container = document.getElementById('slip-rows-container');
+        container.innerHTML = '';
+
+        dayData.rows.forEach((row, index) => {
+          container.appendChild(createSlipCardElement(row, index, dayData));
+        });
+
+        updateLiveFooter();
+      }
+
+      // ==========================================
+      // Tab 2: 日別集計 描画
+      // ==========================================
+      function renderDailyTab() {
+        document.getElementById('daily-date-input').value = currentDate;
+        document.getElementById('daily-weekday-label').textContent = getWeekdayLabel(currentDate);
+
+        const s = calculateDaySummary(currentDate);
+
+        document.getElementById('daily-total-sales').textContent = formatYen(s.totalSales);
+        document.getElementById('daily-total-count-top').textContent = s.totalCount;
+        document.getElementById('daily-cash-sales').textContent = formatYen(s.cashSales);
+        document.getElementById('daily-card-sales').textContent = formatYen(s.cardSales);
+        document.getElementById('daily-retail-sales').textContent = formatYen(s.retailTotal);
+
+        document.getElementById('daily-people-total').textContent = s.totalCount;
+        document.getElementById('daily-free-count').textContent = s.freeCount;
+        document.getElementById('daily-nom-total-count').textContent = s.nomTotalCount;
+        renderNominationBreakdown('daily-nom-breakdown', s.nom1000Count, s.nom500Count, s.nomCustomMap);
+
+        document.getElementById('daily-auto-card-sales').textContent = formatYen(s.autoCardSales);
+
+        const badge = document.getElementById('daily-override-badge');
+        const resetBtn = document.getElementById('btn-reset-card-override');
+        const overrideInput = document.getElementById('input-card-override');
+
+        if (s.isOverridden) {
+          badge.classList.remove('hidden');
+          resetBtn.classList.remove('hidden');
+          overrideInput.value = s.cardSales;
+        } else {
+          badge.classList.add('hidden');
+          resetBtn.classList.add('hidden');
+          overrideInput.value = '';
+        }
+      }
+
+      // ==========================================
+      // Tab 3: 月間集計 描画
+      // ==========================================
+      function renderMonthlyTab() {
+        document.getElementById('monthly-picker').value = currentMonth;
+        const [y, m] = currentMonth.split('-').map(Number);
+        document.getElementById('monthly-summary-title').textContent = `${y}年${m}月 月間総売上`;
+
+        const dates = Object.keys(appData)
+          .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d.startsWith(currentMonth + '-'))
+          .sort();
+
+        let totalSales = 0;
+        let cashSales = 0;
+        let cardSales = 0;
+        let retailSales = 0;
+        let totalCount = 0;
+        let freeCount = 0;
+        let nomTotalCount = 0;
+        let nom1000Count = 0;
+        let nom500Count = 0;
+        const nomCustomMap = {};
+        let activeDays = 0;
+
+        const tbody = document.getElementById('monthly-table-body');
+        tbody.innerHTML = '';
+
+        dates.forEach((dateStr) => {
+          const s = calculateDaySummary(dateStr);
+          if (s.totalCount === 0 && !s.isOverridden) return;
+
+          activeDays++;
+          totalSales += s.totalSales;
+          cashSales += s.cashSales;
+          cardSales += s.cardSales;
+          retailSales += s.retailTotal;
+          totalCount += s.totalCount;
+          freeCount += s.freeCount;
+          nomTotalCount += s.nomTotalCount;
+          nom1000Count += s.nom1000Count;
+          nom500Count += s.nom500Count;
+
+          Object.keys(s.nomCustomMap).forEach((fee) => {
+            nomCustomMap[fee] = (nomCustomMap[fee] || 0) + s.nomCustomMap[fee];
+          });
+
+          const dayNum = Number(dateStr.split('-')[2]);
+          const wd = WEEKDAYS[new Date(y, m - 1, dayNum).getDay()];
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-indigo-50/70 active:bg-indigo-100/70 cursor-pointer transition';
+          tr.innerHTML = `
+            <td class="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">
+              ${m}/${dayNum} <span class="text-[10px] font-normal text-slate-400">(${wd})</span>
+              ${s.isOverridden ? '<span class="ml-1 inline-block text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">調整</span>' : ''}
+            </td>
+            <td class="py-3 px-2 text-right font-bold text-slate-900 whitespace-nowrap">${formatYen(s.totalSales)}</td>
+            <td class="py-3 px-2 text-right font-medium text-indigo-700 whitespace-nowrap">${formatYen(s.cardSales)}</td>
+            <td class="py-3 px-3 text-right font-medium text-slate-600 whitespace-nowrap">${s.totalCount}人</td>
+          `;
+          tr.addEventListener('click', () => {
+            currentDate = dateStr;
+            currentMonth = dateStr.slice(0, 7);
+            switchTab('entry');
+          });
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById('monthly-total-sales').textContent = formatYen(totalSales);
+        document.getElementById('monthly-total-count-top').textContent = totalCount;
+        document.getElementById('monthly-cash-sales').textContent = formatYen(cashSales);
+        document.getElementById('monthly-card-sales').textContent = formatYen(cardSales);
+        document.getElementById('monthly-retail-sales').textContent = formatYen(retailSales);
+
+        document.getElementById('monthly-people-total').textContent = totalCount;
+        document.getElementById('monthly-free-count').textContent = freeCount;
+        document.getElementById('monthly-nom-total-count').textContent = nomTotalCount;
+        renderNominationBreakdown('monthly-nom-breakdown', nom1000Count, nom500Count, nomCustomMap);
+
+        document.getElementById('monthly-active-days').textContent = `${activeDays}日`;
+        document.getElementById('monthly-empty-state').classList.toggle('hidden', activeDays > 0);
+        document.getElementById('backup-days-badge').textContent = `保存: ${getSavedDayCount()}日分`;
+      }
+
+      // ==========================================
+      // CSV出力
+      // ==========================================
+      function exportMonthlyCSV() {
+        const dates = Object.keys(appData)
+          .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d.startsWith(currentMonth + '-'))
+          .sort();
+
+        let csv = '\uFEFF';
+        csv += '日付,総売上,現金売上,カード売上,カード手動調整有無,店販売上,合計人数,フリー人数,指名合計人数,1000円指名,500円指名,任意指名\n';
+
+        let hasRows = false;
+        dates.forEach((dateStr) => {
+          const s = calculateDaySummary(dateStr);
+          if (s.totalCount === 0 && !s.isOverridden) return;
+          hasRows = true;
+          csv += [
+            dateStr,
+            s.totalSales,
+            s.cashSales,
+            s.cardSales,
+            s.isOverridden ? 'あり' : 'なし',
+            s.retailTotal,
+            s.totalCount,
+            s.freeCount,
+            s.nomTotalCount,
+            s.nom1000Count,
+            s.nom500Count,
+            s.nomCustomCount
+          ].join(',') + '\n';
+        });
+
+        if (!hasRows) {
+          showToast('この月の出力データがありません');
+          return;
+        }
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `売上集計_${currentMonth}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('CSVをダウンロードしました');
+      }
+
+      // ==========================================
+      // JSONバックアップ & 復元
+      // ==========================================
+      function exportBackupJSON() {
+        try {
+          const payload = {
+            app: 'salon_slip_app',
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            data: appData
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `denpyo_backup_${getTodayString()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast(`バックアップを保存しました（${getSavedDayCount()}日分）`);
+        } catch (err) {
+          console.error('JSON export error:', err);
+          showToast('バックアップの保存に失敗しました');
+        }
+      }
+
+      function validateBackupData(obj) {
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+        const target = (obj.app === 'salon_slip_app' && obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data))
+          ? obj.data
+          : obj;
+
+        const keys = Object.keys(target);
+        const isValid = keys.every((k) => {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return false;
+          const day = target[k];
+          return day && typeof day === 'object' && Array.isArray(day.rows);
+        });
+
+        return isValid ? target : null;
+      }
+
+      function handleImportJSON(event) {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const validated = validateBackupData(parsed);
+            if (!validated) {
+              showToast('不正なバックアップファイルです');
+              return;
+            }
+            const dayKeysCount = Object.keys(validated).length;
+            openConfirmModal(
+              `現在のデータを上書きして復元しますか？（読み込みデータ: ${dayKeysCount}日分）`,
+              () => {
+                appData = validated;
+                saveData();
+                renderEntryTab();
+                renderDailyTab();
+                renderMonthlyTab();
+                showToast('データを復元しました');
+              }
+            );
+          } catch (err) {
+            console.error('JSON import parse error:', err);
+            showToast('JSONファイルの形式が正しくありません');
+          }
+        };
+        reader.onerror = () => {
+          showToast('ファイルの読み込みに失敗しました');
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+
+      // ==========================================
+      // 初期化・イベント登録
+      // ==========================================
+      function init() {
+        loadData();
+
+        // タブナビゲーション
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Tab 1 日付ピッカー
+        document.getElementById('entry-date-input').addEventListener('change', (e) => {
+          if (!e.target.value) return;
+          currentDate = e.target.value;
+          currentMonth = currentDate.slice(0, 7);
+          renderEntryTab();
+        });
+        document.getElementById('btn-entry-prev').addEventListener('click', () => {
+          currentDate = shiftDate(currentDate, -1);
+          currentMonth = currentDate.slice(0, 7);
+          renderEntryTab();
+        });
+        document.getElementById('btn-entry-next').addEventListener('click', () => {
+          currentDate = shiftDate(currentDate, 1);
+          currentMonth = currentDate.slice(0, 7);
+          renderEntryTab();
+        });
+
+        // 伝票行追加
+        document.getElementById('btn-add-row').addEventListener('click', () => {
+          const dayData = getDayData(currentDate);
+          const newRow = createEmptyRow();
+          dayData.rows.push(newRow);
+          saveData();
+          const container = document.getElementById('slip-rows-container');
+          const card = createSlipCardElement(newRow, dayData.rows.length - 1, dayData);
+          container.appendChild(card);
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast('伝票行を追加しました');
+        });
+
+        // Tab 2 日付ピッカー（Tab 1と同期）
+        document.getElementById('daily-date-input').addEventListener('change', (e) => {
+          if (!e.target.value) return;
+          currentDate = e.target.value;
+          currentMonth = currentDate.slice(0, 7);
+          renderDailyTab();
+        });
+        document.getElementById('btn-daily-prev').addEventListener('click', () => {
+          currentDate = shiftDate(currentDate, -1);
+          currentMonth = currentDate.slice(0, 7);
+          renderDailyTab();
+        });
+        document.getElementById('btn-daily-next').addEventListener('click', () => {
+          currentDate = shiftDate(currentDate, 1);
+          currentMonth = currentDate.slice(0, 7);
+          renderDailyTab();
+        });
+
+        // カード手動調整
+        document.getElementById('btn-apply-card-override').addEventListener('click', () => {
+          const raw = document.getElementById('input-card-override').value;
+          const dayData = getDayData(currentDate);
+          if (String(raw).trim() === '') {
+            dayData.cardOverride = null;
+            showToast('自動計算に戻しました');
+          } else {
+            dayData.cardOverride = Number(raw) || 0;
+            showToast('カード売上を調整しました');
+          }
+          saveData();
+          renderDailyTab();
+          updateLiveFooter();
+        });
+        document.getElementById('btn-reset-card-override').addEventListener('click', () => {
+          const dayData = getDayData(currentDate);
+          dayData.cardOverride = null;
+          saveData();
+          renderDailyTab();
+          updateLiveFooter();
+          showToast('自動計算に戻しました');
+        });
+
+        // Tab 3 年月ピッカー
+        document.getElementById('monthly-picker').addEventListener('change', (e) => {
+          if (!e.target.value) return;
+          currentMonth = e.target.value;
+          renderMonthlyTab();
+        });
+        document.getElementById('btn-monthly-prev').addEventListener('click', () => {
+          const [y, m] = currentMonth.split('-').map(Number);
+          const dt = new Date(y, m - 2, 1);
+          currentMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+          renderMonthlyTab();
+        });
+        document.getElementById('btn-monthly-next').addEventListener('click', () => {
+          const [y, m] = currentMonth.split('-').map(Number);
+          const dt = new Date(y, m, 1);
+          currentMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+          renderMonthlyTab();
+        });
+
+        // CSV出力
+        document.getElementById('btn-export-csv').addEventListener('click', exportMonthlyCSV);
+
+        // JSONバックアップ & 復元
+        document.getElementById('btn-export-json').addEventListener('click', exportBackupJSON);
+        document.getElementById('btn-trigger-import').addEventListener('click', () => {
+          document.getElementById('input-import-json').click();
+        });
+        document.getElementById('input-import-json').addEventListener('change', handleImportJSON);
+
+        // カスタム確認モーダル
+        document.getElementById('btn-modal-cancel').addEventListener('click', closeConfirmModal);
+        document.getElementById('btn-modal-confirm').addEventListener('click', () => {
+          const action = pendingConfirmAction;
+          closeConfirmModal();
+          if (typeof action === 'function') action();
+        });
+
+        // 初期表示
+        renderEntryTab();
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
+```
