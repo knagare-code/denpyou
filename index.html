@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -140,15 +140,44 @@
           <div class="bg-white/10 rounded-xl p-2.5">
             <p class="text-[10px] text-emerald-200 font-medium">現金売上</p>
             <p class="text-sm font-bold mt-0.5" id="daily-cash-sales">¥0</p>
+            <p class="text-[10px] text-emerald-100/90 mt-0.5"><span id="daily-cash-count-top">0</span>人</p>
           </div>
           <div class="bg-white/10 rounded-xl p-2.5">
             <p class="text-[10px] text-indigo-200 font-medium">カード売上</p>
             <p class="text-sm font-bold mt-0.5" id="daily-card-sales">¥0</p>
+            <p class="text-[10px] text-indigo-100/90 mt-0.5"><span id="daily-card-count-top">0</span>人</p>
           </div>
           <div class="bg-white/10 rounded-xl p-2.5">
             <p class="text-[10px] text-slate-200 font-medium">店販売上</p>
             <p class="text-sm font-bold mt-0.5" id="daily-retail-sales">¥0</p>
           </div>
+        </div>
+      </div>
+
+      <!-- 支払方法別（現金・カード）売上＆人数カード -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-emerald-50 rounded-2xl p-3.5 border border-emerald-200 shadow-sm space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-money-bill-wave text-emerald-600"></i>現金
+            </span>
+            <span class="text-[11px] font-bold text-emerald-700 bg-white/80 px-2 py-0.5 rounded-full border border-emerald-200">
+              <span id="daily-cash-count">0</span>人
+            </span>
+          </div>
+          <p class="text-xl font-bold text-emerald-900 tracking-tight" id="daily-cash-sales-card">¥0</p>
+        </div>
+
+        <div class="bg-indigo-50 rounded-2xl p-3.5 border border-indigo-200 shadow-sm space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-800 flex items-center gap-1.5">
+              <i class="fa-regular fa-credit-card text-indigo-600"></i>カード
+            </span>
+            <span class="text-[11px] font-bold text-indigo-700 bg-white/80 px-2 py-0.5 rounded-full border border-indigo-200">
+              <span id="daily-card-count">0</span>人
+            </span>
+          </div>
+          <p class="text-xl font-bold text-indigo-900 tracking-tight" id="daily-card-sales-card">¥0</p>
         </div>
       </div>
 
@@ -247,15 +276,44 @@
           <div class="bg-white/10 rounded-xl p-2.5">
             <p class="text-[10px] text-emerald-300 font-medium">現金売上</p>
             <p class="text-sm font-bold mt-0.5" id="monthly-cash-sales">¥0</p>
+            <p class="text-[10px] text-emerald-200/90 mt-0.5"><span id="monthly-cash-count-top">0</span>人</p>
           </div>
           <div class="bg-white/10 rounded-xl p-2.5">
             <p class="text-[10px] text-indigo-300 font-medium">カード売上</p>
             <p class="text-sm font-bold mt-0.5" id="monthly-card-sales">¥0</p>
+            <p class="text-[10px] text-indigo-200/90 mt-0.5"><span id="monthly-card-count-top">0</span>人</p>
           </div>
           <div class="bg-white/10 rounded-xl p-2.5">
             <p class="text-[10px] text-slate-300 font-medium">店販売上</p>
             <p class="text-sm font-bold mt-0.5" id="monthly-retail-sales">¥0</p>
           </div>
+        </div>
+      </div>
+
+      <!-- 月間 支払方法別（現金・カード）売上＆人数カード -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-emerald-50 rounded-2xl p-3.5 border border-emerald-200 shadow-sm space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-money-bill-wave text-emerald-600"></i>現金（月間）
+            </span>
+            <span class="text-[11px] font-bold text-emerald-700 bg-white/80 px-2 py-0.5 rounded-full border border-emerald-200">
+              <span id="monthly-cash-count">0</span>人
+            </span>
+          </div>
+          <p class="text-xl font-bold text-emerald-900 tracking-tight" id="monthly-cash-sales-card">¥0</p>
+        </div>
+
+        <div class="bg-indigo-50 rounded-2xl p-3.5 border border-indigo-200 shadow-sm space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-800 flex items-center gap-1.5">
+              <i class="fa-regular fa-credit-card text-indigo-600"></i>カード（月間）
+            </span>
+            <span class="text-[11px] font-bold text-indigo-700 bg-white/80 px-2 py-0.5 rounded-full border border-indigo-200">
+              <span id="monthly-card-count">0</span>人
+            </span>
+          </div>
+          <p class="text-xl font-bold text-indigo-900 tracking-tight" id="monthly-card-sales-card">¥0</p>
         </div>
       </div>
 
@@ -302,8 +360,9 @@
               <tr class="bg-slate-50 text-slate-500 border-b border-slate-200">
                 <th class="py-2.5 px-3 font-semibold">日付</th>
                 <th class="py-2.5 px-2 font-semibold text-right">総売上</th>
-                <th class="py-2.5 px-2 font-semibold text-right">カード</th>
-                <th class="py-2.5 px-3 font-semibold text-right">人数</th>
+                <th class="py-2.5 px-2 font-semibold text-right">現金 / 人</th>
+                <th class="py-2.5 px-2 font-semibold text-right">カード / 人</th>
+                <th class="py-2.5 px-3 font-semibold text-right">計</th>
               </tr>
             </thead>
             <tbody id="monthly-table-body" class="divide-y divide-slate-100">
@@ -602,6 +661,8 @@
         if (!day || !Array.isArray(day.rows)) {
           return {
             totalCount: 0,
+            cashCount: 0,
+            cardCount: 0,
             freeCount: 0,
             nomTotalCount: 0,
             nom1000Count: 0,
@@ -620,6 +681,8 @@
         }
 
         let totalCount = 0;
+        let cashCount = 0;
+        let cardCount = 0;
         let freeCount = 0;
         let nomTotalCount = 0;
         let nom1000Count = 0;
@@ -660,8 +723,10 @@
           }
 
           if (row.payment === 'card') {
+            cardCount++;
             autoCardSales += subtotal;
           } else {
+            cashCount++;
             cashSales += subtotal;
           }
         });
@@ -675,6 +740,8 @@
 
         return {
           totalCount,
+          cashCount,
+          cardCount,
           freeCount,
           nomTotalCount,
           nom1000Count,
@@ -964,8 +1031,15 @@
         document.getElementById('daily-total-sales').textContent = formatYen(s.totalSales);
         document.getElementById('daily-total-count-top').textContent = s.totalCount;
         document.getElementById('daily-cash-sales').textContent = formatYen(s.cashSales);
+        document.getElementById('daily-cash-count-top').textContent = s.cashCount;
         document.getElementById('daily-card-sales').textContent = formatYen(s.cardSales);
+        document.getElementById('daily-card-count-top').textContent = s.cardCount;
         document.getElementById('daily-retail-sales').textContent = formatYen(s.retailTotal);
+
+        document.getElementById('daily-cash-sales-card').textContent = formatYen(s.cashSales);
+        document.getElementById('daily-cash-count').textContent = s.cashCount;
+        document.getElementById('daily-card-sales-card').textContent = formatYen(s.cardSales);
+        document.getElementById('daily-card-count').textContent = s.cardCount;
 
         document.getElementById('daily-people-total').textContent = s.totalCount;
         document.getElementById('daily-free-count').textContent = s.freeCount;
@@ -1006,6 +1080,8 @@
         let cardSales = 0;
         let retailSales = 0;
         let totalCount = 0;
+        let cashCount = 0;
+        let cardCount = 0;
         let freeCount = 0;
         let nomTotalCount = 0;
         let nom1000Count = 0;
@@ -1026,6 +1102,8 @@
           cardSales += s.cardSales;
           retailSales += s.retailTotal;
           totalCount += s.totalCount;
+          cashCount += s.cashCount;
+          cardCount += s.cardCount;
           freeCount += s.freeCount;
           nomTotalCount += s.nomTotalCount;
           nom1000Count += s.nom1000Count;
@@ -1046,7 +1124,14 @@
               ${s.isOverridden ? '<span class="ml-1 inline-block text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">調整</span>' : ''}
             </td>
             <td class="py-3 px-2 text-right font-bold text-slate-900 whitespace-nowrap">${formatYen(s.totalSales)}</td>
-            <td class="py-3 px-2 text-right font-medium text-indigo-700 whitespace-nowrap">${formatYen(s.cardSales)}</td>
+            <td class="py-3 px-2 text-right whitespace-nowrap">
+              <div class="font-medium text-emerald-700">${formatYen(s.cashSales)}</div>
+              <div class="text-[10px] text-slate-400">${s.cashCount}人</div>
+            </td>
+            <td class="py-3 px-2 text-right whitespace-nowrap">
+              <div class="font-medium text-indigo-700">${formatYen(s.cardSales)}</div>
+              <div class="text-[10px] text-slate-400">${s.cardCount}人</div>
+            </td>
             <td class="py-3 px-3 text-right font-medium text-slate-600 whitespace-nowrap">${s.totalCount}人</td>
           `;
           tr.addEventListener('click', () => {
@@ -1060,8 +1145,15 @@
         document.getElementById('monthly-total-sales').textContent = formatYen(totalSales);
         document.getElementById('monthly-total-count-top').textContent = totalCount;
         document.getElementById('monthly-cash-sales').textContent = formatYen(cashSales);
+        document.getElementById('monthly-cash-count-top').textContent = cashCount;
         document.getElementById('monthly-card-sales').textContent = formatYen(cardSales);
+        document.getElementById('monthly-card-count-top').textContent = cardCount;
         document.getElementById('monthly-retail-sales').textContent = formatYen(retailSales);
+
+        document.getElementById('monthly-cash-sales-card').textContent = formatYen(cashSales);
+        document.getElementById('monthly-cash-count').textContent = cashCount;
+        document.getElementById('monthly-card-sales-card').textContent = formatYen(cardSales);
+        document.getElementById('monthly-card-count').textContent = cardCount;
 
         document.getElementById('monthly-people-total').textContent = totalCount;
         document.getElementById('monthly-free-count').textContent = freeCount;
@@ -1082,7 +1174,7 @@
           .sort();
 
         let csv = '\uFEFF';
-        csv += '日付,総売上,現金売上,カード売上,カード手動調整有無,店販売上,合計人数,フリー人数,指名合計人数,1000円指名,500円指名,任意指名\n';
+        csv += '日付,総売上,現金売上,現金人数,カード売上,カード人数,カード手動調整有無,店販売上,合計人数,フリー人数,指名合計人数,1000円指名,500円指名,任意指名\n';
 
         let hasRows = false;
         dates.forEach((dateStr) => {
@@ -1093,7 +1185,9 @@
             dateStr,
             s.totalSales,
             s.cashSales,
+            s.cashCount,
             s.cardSales,
+            s.cardCount,
             s.isOverridden ? 'あり' : 'なし',
             s.retailTotal,
             s.totalCount,
