@@ -1386,7 +1386,8 @@
           var numField = target.getAttribute('data-field');
           if (numField) {
             slip[numField] = Math.max(0, num(target.value));
-            if (String(target.value).trim() !== '') target.value = slip[numField];
+            // 入力中は target.value を書き換えない（カーソル跳ね・打ち直し防止）。
+            // 正規化は focusout（blur相当）時に行う。
             // ポイント利用は入力値をそのまま保存する（金額の打ち直しで消えないように）。
             // 伝票合計を超える分は calcSlip で計算時のみ上限をかける。
             saveState();
@@ -1403,6 +1404,38 @@
             var dateStr = (dateInput && dateInput.value) ? dateInput.value : todayStr();
             setText('entry-day-total', yen(calcDay(dateStr).totalSales));
           }
+        });
+
+        // Focusout (blur) normalization for numeric fields
+        listEl.addEventListener('focusout', function (e) {
+          var target = e.target;
+          var numField = target.getAttribute('data-field');
+          if (!numField) return;
+          var card = target.closest('[data-slip-id]');
+          if (!card) return;
+          var slip = findSlipById(card.getAttribute('data-slip-id'));
+          if (!slip) return;
+
+          var raw = String(target.value).trim();
+          if (raw === '') {
+            slip[numField] = 0;
+          } else {
+            slip[numField] = Math.max(0, num(raw));
+            target.value = slip[numField];
+          }
+          saveState();
+          var c = calcSlip(slip);
+          var subEl = card.querySelector('.js-subtotal');
+          var grossEl = card.querySelector('.js-gross');
+          var actualEl = card.querySelector('.js-actual');
+          if (subEl) subEl.textContent = yen(c.serviceSubtotal);
+          if (grossEl) grossEl.textContent = yen(c.slipGrossTotal);
+          if (actualEl) actualEl.textContent = yen(c.actualReceived);
+          updatePointWarn(card, slip, c);
+
+          var dateInput = document.getElementById('entry-date');
+          var dateStr = (dateInput && dateInput.value) ? dateInput.value : todayStr();
+          setText('entry-day-total', yen(calcDay(dateStr).totalSales));
         });
 
         // Click events (all buttons inside slip cards)
