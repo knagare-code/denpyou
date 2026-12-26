@@ -520,6 +520,8 @@
       var toastTimer = null;
       var loadFailed = false;
       var lastToday = '';
+      var undoDelete = null; // { slip, timer }
+      var toastUndoHandler = null;
 
       var state = {
         slips: [],
@@ -673,6 +675,36 @@
         return null;
       }
 
+      // 金額・氏名・メモがすべて空の伝票かどうか
+      function isEmptySlip(s) {
+        if (!s) return true;
+        return (
+          num(s.amount1) === 0 &&
+          num(s.amount2) === 0 &&
+          num(s.amount3) === 0 &&
+          num(s.amount4) === 0 &&
+          num(s.retail) === 0 &&
+          num(s.pointUsed) === 0 &&
+          num(s.nominationFee) === 0 &&
+          !String(s.customerName || '').trim() &&
+          !String(s.menuNote || '').trim()
+        );
+      }
+
+      // 空伝票を整理（exceptId は残す。新規追加直後の1枚など）
+      function pruneEmptySlips(exceptId) {
+        var before = state.slips.length;
+        state.slips = state.slips.filter(function (s) {
+          if (exceptId && s.id === exceptId) return true;
+          return !isEmptySlip(s);
+        });
+        if (state.slips.length !== before) {
+          saveState();
+          return true;
+        }
+        return false;
+      }
+
       // ---- Storage ----
       function loadState() {
         try {
@@ -730,17 +762,42 @@
       }
 
       // ---- UI Feedback ----
-      function showToast(msg) {
+      function showToast(msg, undoFn) {
         var el = document.getElementById('toast');
         if (!el) return;
+        if (toastUndoHandler) {
+          el.removeEventListener('click', toastUndoHandler);
+          toastUndoHandler = null;
+        }
         el.textContent = msg;
         el.classList.remove('opacity-0');
         el.classList.add('opacity-100');
+        if (typeof undoFn === 'function') {
+          el.classList.remove('pointer-events-none');
+          el.style.cursor = 'pointer';
+          toastUndoHandler = function () {
+            undoFn();
+            el.removeEventListener('click', toastUndoHandler);
+            toastUndoHandler = null;
+            el.classList.add('pointer-events-none');
+            el.style.cursor = '';
+          };
+          el.addEventListener('click', toastUndoHandler);
+        } else {
+          el.classList.add('pointer-events-none');
+          el.style.cursor = '';
+        }
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(function () {
           el.classList.remove('opacity-100');
           el.classList.add('opacity-0');
-        }, 1800);
+          if (toastUndoHandler) {
+            el.removeEventListener('click', toastUndoHandler);
+            toastUndoHandler = null;
+            el.classList.add('pointer-events-none');
+            el.style.cursor = '';
+          }
+        }, typeof undoFn === 'function' ? 5000 : 1800);
       }
 
       function openConfirm(title, message, onOk) {
@@ -964,9 +1021,18 @@
           b.classList.toggle('text-slate-500', !isActive);
         });
 
-        if (tabName === 'input') renderEntryList();
-        if (tabName === 'daily') renderDaily();
-        if (tabName === 'monthly') renderMonthly();
+        if (tabName === 'input') {
+          pruneEmptySlips(null);
+          renderEntryList();
+        }
+        if (tabName === 'daily') {
+          pruneEmptySlips(null);
+          renderDaily();
+        }
+        if (tabName === 'monthly') {
+          pruneEmptySlips(null);
+          renderMonthly();
+        }
       }
 
       // ---- Build Single Slip Card HTML ----
@@ -1108,6 +1174,44 @@
         var over = num(slip.pointUsed) > c.slipGrossTotal;
         el.classList.toggle('hidden', !over);
         el.textContent = over ? pointWarnText(slip, c) : '';
+      }
+
+      // 1枚だけ再描画（フォーカス維持のため、入力中フィールドは触らない）
+      function refreshSlipCard(card, slip, idx) {
+        if (!card || !slip) return;
+        var active = document.activeElement;
+        var activeField = active && card.contains(active)
+          ? (active.getAttribute('data-field') || active.getAttribute('data-text-field'))
+          : null;
+        var activeVal = activeField && active ? active.value : null;
+        var activePos = activeField && active && typeof active.selectionStart === 'number'
+          ? active.selectionStart
+          : null;
+
+        card.innerHTML = buildSlipCardHTML(slip, idx);
+
+        if (activeField) {
+          var next = card.querySelector(
+            activeField === 'customerName' || activeField === 'menuNote'
+              ? '[data-text-field="' + activeField + '"]'
+              : '[data-field="' + activeField + '"]'
+          );
+          if (next) {
+            next.focus();
+            if (activeVal !== null) next.value = activeVal;
+            if (activePos !== null && typeof next.setSelectionRange === 'function') {
+              try { next.setSelectionRange(activePos, activePos); } catch (e) { /* ignore */ }
+            }
+          }
+        }
+      }
+
+      function slipIndexOnDate(slipId, dateStr) {
+        var list = state.slips.filter(function (s) { return s.date === dateStr; });
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].id === slipId) return i;
+        }
+        return 0;
       }
 
       // ---- Render Entry List ----
@@ -1357,7 +1461,10 @@
         var switched = syncToday();
         var dateInput = document.getElementById('entry-date');
         var dateStr = (dateInput && dateInput.value) ? dateInput.value : todayStr();
-        state.slips.push(normalizeSlip({ date: dateStr }));
+        // 他の空伝票を先に整理してから1枚追加
+        pruneEmptySlips(null);
+        var newSlip = normalizeSlip({ date: dateStr });
+        state.slips.push(newSlip);
         saveState();
         renderEntryList();
         showToast(switched ? '今日の日付で伝票を追加しました' : '伝票を追加しました');
@@ -1444,14 +1551,20 @@
           if (!btn) return;
           var card = btn.closest('[data-slip-id]');
           if (!card) return;
-          var slip = findSlipById(card.getAttribute('data-slip-id'));
+          var slipId = card.getAttribute('data-slip-id');
+          var slip = findSlipById(slipId);
           if (!slip) return;
+
+          var dateInput = document.getElementById('entry-date');
+          var dateStr = (dateInput && dateInput.value) ? dateInput.value : todayStr();
+          var idx = slipIndexOnDate(slipId, dateStr);
 
           var action = btn.getAttribute('data-action');
           if (action === 'pay') {
             slip.paymentMethod = btn.getAttribute('data-pay') === 'card' ? 'card' : 'cash';
             saveState();
-            renderEntryList();
+            refreshSlipCard(card, slip, idx);
+            setText('entry-day-total', yen(calcDay(dateStr).totalSales));
           } else if (action === 'ctype') {
             var nextType = btn.getAttribute('data-ctype') === 'nomination' ? 'nomination' : 'free';
             slip.customerType = nextType;
@@ -1460,24 +1573,43 @@
               slip.nominationFee = 1000;
             }
             saveState();
-            renderEntryList();
+            refreshSlipCard(card, slip, idx);
+            setText('entry-day-total', yen(calcDay(dateStr).totalSales));
           } else if (action === 'free-type') {
             slip.freeType = btn.getAttribute('data-free-type') === 'new' ? 'new' : 'repeat';
             saveState();
-            renderEntryList();
+            refreshSlipCard(card, slip, idx);
           } else if (action === 'fee-preset') {
             slip.customerType = 'nomination';
             slip.isNomination = true;
             slip.nominationFee = num(btn.getAttribute('data-fee'));
             saveState();
-            renderEntryList();
+            refreshSlipCard(card, slip, idx);
+            setText('entry-day-total', yen(calcDay(dateStr).totalSales));
           } else if (action === 'delete') {
             var labelIdx = btn.getAttribute('data-idx') || '';
             openConfirm('伝票の削除', 'この伝票（#' + labelIdx + '）を削除しますか？', function () {
-              state.slips = state.slips.filter(function (x) { return x.id !== slip.id; });
+              var removed = findSlipById(slipId);
+              if (!removed) return;
+              // 元に戻す用にコピーを保持
+              var snapshot = JSON.parse(JSON.stringify(removed));
+              state.slips = state.slips.filter(function (x) { return x.id !== slipId; });
               saveState();
               renderEntryList();
-              showToast('伝票を削除しました');
+              if (undoDelete && undoDelete.timer) clearTimeout(undoDelete.timer);
+              undoDelete = {
+                slip: snapshot,
+                timer: setTimeout(function () { undoDelete = null; }, 5000)
+              };
+              showToast('伝票を削除しました（タップで元に戻す）', function () {
+                if (!undoDelete || !undoDelete.slip) return;
+                if (undoDelete.timer) clearTimeout(undoDelete.timer);
+                state.slips.push(normalizeSlip(undoDelete.slip));
+                undoDelete = null;
+                saveState();
+                renderEntryList();
+                showToast('伝票を元に戻しました');
+              });
             });
           }
         });
@@ -1509,22 +1641,27 @@
         // Bind slip list delegation
         bindSlipListDelegation();
 
-        // Entry date controls
-        if (entryDateEl) entryDateEl.addEventListener('change', renderEntryList);
+        // Entry date controls（日付変更時に空伝票を整理）
+        function changeEntryDate(nextDate) {
+          pruneEmptySlips(null);
+          if (entryDateEl) entryDateEl.value = nextDate;
+          renderEntryList();
+        }
+        if (entryDateEl) entryDateEl.addEventListener('change', function () {
+          pruneEmptySlips(null);
+          renderEntryList();
+        });
         var btnEntryToday = document.getElementById('btn-entry-today');
         if (btnEntryToday) btnEntryToday.addEventListener('click', function () {
-          if (entryDateEl) entryDateEl.value = todayStr();
-          renderEntryList();
+          changeEntryDate(todayStr());
         });
         var btnEntryPrev = document.getElementById('btn-entry-prev');
         if (btnEntryPrev) btnEntryPrev.addEventListener('click', function () {
-          if (entryDateEl) entryDateEl.value = shiftDate(entryDateEl.value, -1);
-          renderEntryList();
+          changeEntryDate(shiftDate(entryDateEl.value, -1));
         });
         var btnEntryNext = document.getElementById('btn-entry-next');
         if (btnEntryNext) btnEntryNext.addEventListener('click', function () {
-          if (entryDateEl) entryDateEl.value = shiftDate(entryDateEl.value, 1);
-          renderEntryList();
+          changeEntryDate(shiftDate(entryDateEl.value, 1));
         });
 
         // Add slip buttons (Top & Bottom)
@@ -1687,7 +1824,28 @@
         window.addEventListener('pageshow', syncToday);
         window.addEventListener('focus', syncToday);
 
+        // 他タブでの保存を反映（storage は同一タブでは発火しない）
+        window.addEventListener('storage', function (e) {
+          if (e.key !== STORAGE_KEY || e.newValue == null) return;
+          try {
+            var parsed = JSON.parse(e.newValue);
+            var validated = validateStoredData(parsed);
+            state.slips = validated.slips;
+            state.cardOverrides = validated.cardOverrides;
+            loadFailed = false;
+            var errEl = document.getElementById('load-error');
+            if (errEl) errEl.classList.add('hidden');
+            renderEntryList();
+            renderDaily();
+            renderMonthly();
+            showToast('他のタブの変更を反映しました');
+          } catch (err) {
+            console.error('Storage sync error:', err);
+          }
+        });
+
         // Initial render
+        pruneEmptySlips(null);
         renderEntryList();
       }
 
