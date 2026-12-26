@@ -518,9 +518,70 @@
         return '¥' + Math.round(Number(n) || 0).toLocaleString('ja-JP');
       }
 
+      // 金額は円単位の整数として扱う（カード調整の±金額も同様）
       function num(v) {
+        if (v === '' || v === null || v === undefined) return 0;
         var n = Number(v);
-        return isFinite(n) ? n : 0;
+        return isFinite(n) ? Math.round(n) : 0;
+      }
+
+      function isValidDateString(value) {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        var parts = value.split('-').map(Number);
+        var d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return d.getFullYear() === parts[0] && d.getMonth() === parts[1] - 1 && d.getDate() === parts[2];
+      }
+
+      // 保存データ／バックアップを読み込む前に構造と値を検証する
+      function validateStoredData(parsed) {
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.slips)) {
+          throw new Error('伝票データの形式が正しくありません');
+        }
+        var seen = Object.create(null);
+        parsed.slips.forEach(function (r) {
+          if (!r || typeof r !== 'object' || Array.isArray(r)) {
+            throw new Error('伝票に不正なデータがあります');
+          }
+          if (r.date !== undefined && !isValidDateString(r.date)) {
+            throw new Error('日付が正しくない伝票があります');
+          }
+          if (r.id !== undefined && (typeof r.id !== 'string' || !r.id.trim())) {
+            throw new Error('伝票IDが正しくありません');
+          }
+          if (r.id) {
+            if (seen[r.id]) throw new Error('伝票IDが重複しています');
+            seen[r.id] = true;
+          }
+          ['amount1', 'amount2', 'amount3', 'amount4', 'amount', 'retail',
+           'retailAmount', 'pointUsed', 'nominationFee'].forEach(function (key) {
+            if (r[key] !== undefined && r[key] !== null && r[key] !== '' &&
+                (!isFinite(Number(r[key])) || Number(r[key]) < 0)) {
+              throw new Error('金額に不正な値があります');
+            }
+          });
+          if (r.customerName !== undefined && typeof r.customerName !== 'string') {
+            throw new Error('お客様名の形式が正しくありません');
+          }
+          if (r.menuNote !== undefined && typeof r.menuNote !== 'string') {
+            throw new Error('メモの形式が正しくありません');
+          }
+        });
+        var overrides = parsed.cardOverrides === undefined ? {} : parsed.cardOverrides;
+        if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) {
+          throw new Error('カード手動調整データの形式が正しくありません');
+        }
+        Object.keys(overrides).forEach(function (date) {
+          if (!isValidDateString(date) || !isFinite(Number(overrides[date]))) {
+            throw new Error('カード手動調整に不正なデータがあります');
+          }
+        });
+        return {
+          slips: parsed.slips.map(normalizeSlip),
+          cardOverrides: Object.keys(overrides).reduce(function (out, date) {
+            out[date] = num(overrides[date]);
+            return out;
+          }, Object.create(null))
+        };
       }
 
       function todayStr() {
@@ -601,11 +662,9 @@
           var raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return;
           var parsed = JSON.parse(raw);
-          if (!parsed || !Array.isArray(parsed.slips)) throw new Error('invalid data');
-          state.slips = parsed.slips.map(normalizeSlip);
-          if (parsed && parsed.cardOverrides && typeof parsed.cardOverrides === 'object') {
-            state.cardOverrides = parsed.cardOverrides;
-          }
+          var validated = validateStoredData(parsed);
+          state.slips = validated.slips;
+          state.cardOverrides = validated.cardOverrides;
         } catch (err) {
           console.error('Load error:', err);
           loadFailed = true;
@@ -931,19 +990,19 @@
           '<div class="grid grid-cols-2 gap-2">' +
             '<div class="min-w-0">' +
               '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額1（円）</label>' +
-              '<input type="number" inputmode="numeric" data-field="amount1" value="' + (slip.amount1 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
+              '<input type="number" step="1" inputmode="numeric" data-field="amount1" value="' + (slip.amount1 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
             '</div>' +
             '<div class="min-w-0">' +
               '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額2（円）</label>' +
-              '<input type="number" inputmode="numeric" data-field="amount2" value="' + (slip.amount2 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
+              '<input type="number" step="1" inputmode="numeric" data-field="amount2" value="' + (slip.amount2 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
             '</div>' +
             '<div class="min-w-0">' +
               '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額3（円）</label>' +
-              '<input type="number" inputmode="numeric" data-field="amount3" value="' + (slip.amount3 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
+              '<input type="number" step="1" inputmode="numeric" data-field="amount3" value="' + (slip.amount3 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
             '</div>' +
             '<div class="min-w-0">' +
               '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額4（円）</label>' +
-              '<input type="number" inputmode="numeric" data-field="amount4" value="' + (slip.amount4 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
+              '<input type="number" step="1" inputmode="numeric" data-field="amount4" value="' + (slip.amount4 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
             '</div>' +
           '</div>' +
 
@@ -956,7 +1015,7 @@
           // Retail (店販) — subtle neutral style matching standard inputs
           '<div class="min-w-0">' +
             '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">店販（円）</label>' +
-            '<input type="number" inputmode="numeric" data-field="retail" value="' + (slip.retail || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
+            '<input type="number" step="1" inputmode="numeric" data-field="retail" value="' + (slip.retail || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
           '</div>' +
 
           // Payment Method & Point Used
@@ -970,7 +1029,7 @@
             '</div>' +
             '<div class="min-w-0">' +
               '<label class="block text-[10px] font-bold text-purple-700 mb-1">ポイント利用（円）</label>' +
-              '<input type="number" inputmode="numeric" data-field="pointUsed" value="' + (slip.pointUsed || '') + '" placeholder="0" class="w-full min-h-[40px] px-2.5 rounded-xl border border-purple-300 bg-white text-sm font-bold text-purple-900 focus:outline-none focus:border-purple-500">' +
+              '<input type="number" step="1" inputmode="numeric" data-field="pointUsed" value="' + (slip.pointUsed || '') + '" placeholder="0" class="w-full min-h-[40px] px-2.5 rounded-xl border border-purple-300 bg-white text-sm font-bold text-purple-900 focus:outline-none focus:border-purple-500">' +
             '</div>' +
           '</div>' +
 
@@ -999,7 +1058,7 @@
               '</div>' +
               '<div class="flex items-center gap-2">' +
                 '<span class="text-[11px] font-semibold text-rose-700 shrink-0">カスタム金額</span>' +
-                '<input type="number" inputmode="numeric" data-field="nominationFee" value="' + (slip.nominationFee || '') + '" placeholder="例: 1000" class="flex-1 min-w-0 min-h-[38px] px-2.5 rounded-lg border border-rose-200 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-rose-500">' +
+                '<input type="number" step="1" inputmode="numeric" data-field="nominationFee" value="' + (slip.nominationFee || '') + '" placeholder="例: 1000" class="flex-1 min-w-0 min-h-[38px] px-2.5 rounded-lg border border-rose-200 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-rose-500">' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -1284,6 +1343,17 @@
           var numField = target.getAttribute('data-field');
           if (numField) {
             slip[numField] = Math.max(0, num(target.value));
+            if (String(target.value).trim() !== '') target.value = slip[numField];
+            // ポイント利用は伝票合計を超えない。施術金額等の変更時にも再調整する。
+            var currentCalc = calcSlip(slip);
+            if (numField === 'pointUsed' || slip.pointUsed > currentCalc.slipGrossTotal) {
+              slip.pointUsed = Math.min(slip.pointUsed, currentCalc.slipGrossTotal);
+              if (numField === 'pointUsed') target.value = slip.pointUsed || '';
+              else {
+                var pointInput = card.querySelector('[data-field="pointUsed"]');
+                if (pointInput) pointInput.value = slip.pointUsed || '';
+              }
+            }
             saveState();
             var c = calcSlip(slip);
             var subEl = card.querySelector('.js-subtotal');
@@ -1486,14 +1556,17 @@
             reader.onload = function () {
               try {
                 var parsed = JSON.parse(String(reader.result || ''));
-                if (!parsed || !Array.isArray(parsed.slips)) {
-                  showToast('形式が正しくありません');
+                var validated;
+                try {
+                  validated = validateStoredData(parsed);
+                } catch (validationError) {
+                  showToast('復元できません：' + validationError.message);
                   return;
                 }
                 openConfirm('バックアップの復元', '現在のデータをバックアップの内容で上書きしますか？', function () {
+                  state.slips = validated.slips;
+                  state.cardOverrides = validated.cardOverrides;
                   resumeSaving();
-                  state.slips = parsed.slips.map(normalizeSlip);
-                  state.cardOverrides = (parsed.cardOverrides && typeof parsed.cardOverrides === 'object') ? parsed.cardOverrides : {};
                   saveState();
                   renderEntryList();
                   renderDaily();
@@ -1558,4 +1631,3 @@
   </script>
 </body>
 </html>
-```
