@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -78,6 +78,10 @@
         <span class="pointer-events-none">設定・保存</span>
       </button>
     </nav>
+
+    <div id="load-error" role="alert" class="hidden m-3 mb-0 p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 text-xs font-bold leading-relaxed">
+      保存データを読み込めなかったため、元のデータを守るために保存を停止しています。今入力しても保存されません。「設定・保存」で元データを保存するか、バックアップから復元してください。
+    </div>
 
     <!-- Main Content -->
     <main class="flex-1 w-full p-3 pb-14 space-y-4">
@@ -329,4 +333,1226 @@
             </div>
             <div id="monthly-card-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
             <div id="monthly-card-delta" class="text-[10px] font-semibold text-slate-500 mt-0.5">手動調整計 ±¥0</div>
-          </d
+          </div>
+        </div>
+
+        <!-- Monthly Retail & Points -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                <i class="fa-solid fa-bag-shopping text-slate-400"></i>月間店販
+              </span>
+              <span id="monthly-retail-count" class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">0人</span>
+            </div>
+            <div id="monthly-retail-total" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
+          </div>
+          <div class="bg-white border border-purple-200 rounded-2xl p-3.5 shadow-sm min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-purple-700 flex items-center gap-1">
+                <i class="fa-solid fa-coins"></i>月間Pt
+              </span>
+              <span id="monthly-point-count" class="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
+            </div>
+            <div id="monthly-point-total" class="text-lg font-bold text-purple-900 mt-1 truncate">¥0</div>
+          </div>
+        </div>
+
+        <!-- Monthly Free & Nomination -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm min-w-0 space-y-2">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-slate-700">フリー合計</span>
+              <span id="monthly-free-count" class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">0人</span>
+            </div>
+            <div id="monthly-free-sales" class="text-lg font-bold text-slate-900 truncate">¥0</div>
+            <div class="pt-1.5 border-t border-slate-100 space-y-1 text-[10px]">
+              <div class="flex items-center justify-between gap-1 text-amber-800">
+                <span class="font-bold">新規</span>
+                <span id="monthly-free-new-summary" class="font-semibold truncate">¥0 (0人)</span>
+              </div>
+              <div class="flex items-center justify-between gap-1 text-slate-700">
+                <span class="font-bold">再来</span>
+                <span id="monthly-free-repeat-summary" class="font-semibold truncate">¥0 (0人)</span>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white border border-rose-200 rounded-2xl p-3.5 shadow-sm min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-rose-700">指名合計（込）</span>
+              <span id="monthly-nom-count" class="text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
+            </div>
+            <div id="monthly-nom-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
+            <div class="text-[10px] text-slate-500 mt-1">施術＋指名料＋店販</div>
+          </div>
+        </div>
+
+        <!-- Monthly Nomination Fee Tier Breakdown -->
+        <div class="bg-white border border-rose-200/90 rounded-2xl p-3.5 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-rose-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-list-ol"></i>月間 指名料別内訳（売上込）
+            </h2>
+            <span id="monthly-nom-fee-total" class="text-[11px] font-bold text-rose-700">指名料計 ¥0</span>
+          </div>
+          <div id="monthly-nom-breakdown" class="space-y-1.5 text-xs text-slate-600">
+            <p class="text-[11px] text-slate-400">該当データがありません</p>
+          </div>
+        </div>
+
+        <!-- Daily List Table -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-2">
+          <h2 class="text-xs font-bold text-slate-700">日別一覧</h2>
+          <div class="overflow-x-auto -mx-1 px-1">
+            <table class="w-full text-[11px] border-collapse min-w-[360px]">
+              <thead>
+                <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                  <th class="py-2 px-1.5 text-left font-bold">日付</th>
+                  <th class="py-2 px-1.5 text-right font-bold">総売上</th>
+                  <th class="py-2 px-1.5 text-right font-bold">現金/人</th>
+                  <th class="py-2 px-1.5 text-right font-bold">カード/人</th>
+                  <th class="py-2 px-1.5 text-right font-bold">店販/人</th>
+                  <th class="py-2 px-1.5 text-right font-bold">Pt/人</th>
+                </tr>
+              </thead>
+              <tbody id="monthly-table-body" class="divide-y divide-slate-100">
+                <tr><td colspan="6" class="py-4 text-center text-slate-400">データがありません</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================== -->
+      <!-- TAB 4: 設定・保存 (Settings / Backup)    -->
+      <!-- ===================================== -->
+      <section id="tab-settings" class="tab-panel space-y-3">
+        <!-- CSV Export -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-file-csv text-emerald-600"></i>CSVダウンロード（月間）
+            </h2>
+            <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
+              月間集計タブで選択中の月のデータを、Excel等でそのまま開けるCSV（UTF-8 BOM付）で書き出します。
+            </p>
+          </div>
+          <button type="button" id="btn-export-csv-settings" class="w-full min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2">
+            <i class="fa-solid fa-download pointer-events-none"></i>CSVを書き出す
+          </button>
+        </div>
+
+        <!-- JSON Backup -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-shield-halved text-teal-600"></i>JSONバックアップ・復元
+            </h2>
+            <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
+              機種変更やブラウザのデータ消去に備えて、全伝票データとカード手動調整設定をJSONファイルで保存・復元できます。
+            </p>
+          </div>
+          <button type="button" id="btn-backup-json" class="w-full min-h-[44px] bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2">
+            <i class="fa-solid fa-cloud-arrow-down pointer-events-none"></i>バックアップを保存（JSON）
+          </button>
+          <div class="pt-1">
+            <label for="input-restore-json" class="block text-xs font-bold text-slate-600 mb-1.5">バックアップから復元</label>
+            <input type="file" id="input-restore-json" accept="application/json,.json" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-white hover:file:bg-slate-900">
+          </div>
+        </div>
+
+        <!-- Danger Zone: Reset All Data -->
+        <div class="bg-white border border-rose-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-rose-700 flex items-center gap-2">
+              <i class="fa-solid fa-triangle-exclamation"></i>データ初期化
+            </h2>
+            <p class="text-[11px] text-slate-500 mt-1">保存されている全伝票とカード手動調整を削除します。必要なら先にJSONバックアップを保存してください。</p>
+          </div>
+          <button type="button" id="btn-clear-all-trigger" class="w-full min-h-[42px] bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold rounded-xl">
+            すべてのデータを初期化する
+          </button>
+        </div>
+
+        <div class="text-center text-[11px] text-slate-400 pt-2">
+          サロン伝票＆売上集計アプリ（端末内自動保存）
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg pointer-events-none opacity-0 transition-opacity duration-200 whitespace-nowrap">
+    保存しました
+  </div>
+
+  <!-- Custom Confirm Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-xl space-y-4">
+      <h3 id="confirm-title" class="text-sm font-bold text-slate-900">確認</h3>
+      <p id="confirm-message" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" id="btn-confirm-cancel" class="min-h-[40px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">キャンセル</button>
+        <button type="button" id="btn-confirm-ok" class="min-h-[40px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'salon_denpyou_app_v2';
+      var confirmCallback = null;
+      var toastTimer = null;
+      var loadFailed = false;
+      var lastToday = '';
+
+      var state = {
+        slips: [],
+        cardOverrides: {}
+      };
+
+      // ---- Utilities ----
+      function yen(n) {
+        return '¥' + Math.round(Number(n) || 0).toLocaleString('ja-JP');
+      }
+
+      function num(v) {
+        var n = Number(v);
+        return isFinite(n) ? n : 0;
+      }
+
+      function todayStr() {
+        var d = new Date();
+        var y = d.getFullYear();
+        var m = String(d.getMonth() + 1).padStart(2, '0');
+        var day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function thisMonthStr() {
+        return todayStr().slice(0, 7);
+      }
+
+      function shiftDate(dateStr, deltaDays) {
+        var base = dateStr || todayStr();
+        var parts = base.split('-');
+        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        d.setDate(d.getDate() + deltaDays);
+        var y = d.getFullYear();
+        var m = String(d.getMonth() + 1).padStart(2, '0');
+        var day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function genId() {
+        return 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      }
+
+      function escapeAttr(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      // Normalize slip (backward compatibility for legacy amount / retail / type / freeType)
+      function normalizeSlip(raw) {
+        var r = raw || {};
+        var a1 = r.amount1 !== undefined ? num(r.amount1) : (r.amount !== undefined ? num(r.amount) : 0);
+        var a2 = r.amount2 !== undefined ? num(r.amount2) : 0;
+        var a3 = r.amount3 !== undefined ? num(r.amount3) : 0;
+        var a4 = r.amount4 !== undefined ? num(r.amount4) : 0;
+        var retailVal = r.retail !== undefined ? num(r.retail) : (r.retailAmount !== undefined ? num(r.retailAmount) : 0);
+        var isNom = r.customerType === 'nomination' || r.type === 'nomination' || Boolean(r.isNomination);
+        var freeType = r.freeType === 'new' ? 'new' : 'repeat';
+
+        return {
+          id: r.id || genId(),
+          date: r.date || todayStr(),
+          menuNote: typeof r.menuNote === 'string' ? r.menuNote : '',
+          amount1: Math.max(0, a1),
+          amount2: Math.max(0, a2),
+          amount3: Math.max(0, a3),
+          amount4: Math.max(0, a4),
+          retail: Math.max(0, retailVal),
+          paymentMethod: r.paymentMethod === 'card' ? 'card' : 'cash',
+          pointUsed: Math.max(0, num(r.pointUsed)),
+          customerType: isNom ? 'nomination' : 'free',
+          isNomination: isNom,
+          freeType: freeType,
+          nominationFee: Math.max(0, num(r.nominationFee))
+        };
+      }
+
+      function findSlipById(id) {
+        for (var i = 0; i < state.slips.length; i++) {
+          if (state.slips[i].id === id) return state.slips[i];
+        }
+        return null;
+      }
+
+      // ---- Storage ----
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.slips)) throw new Error('invalid data');
+          state.slips = parsed.slips.map(normalizeSlip);
+          if (parsed && parsed.cardOverrides && typeof parsed.cardOverrides === 'object') {
+            state.cardOverrides = parsed.cardOverrides;
+          }
+        } catch (err) {
+          console.error('Load error:', err);
+          loadFailed = true;
+        }
+      }
+
+      function saveState() {
+        if (loadFailed) {
+          showToast('保存を停止中です（上の注意を確認）');
+          return;
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          var ind = document.getElementById('save-indicator');
+          if (ind) {
+            ind.textContent = '保存済';
+            setTimeout(function () {
+              ind.textContent = '自動保存';
+            }, 900);
+          }
+        } catch (err) {
+          console.error('Save error:', err);
+          showToast('保存に失敗しました');
+        }
+      }
+
+      // 復元・初期化など、上書きを明示的に選んだときだけ保存を再開する
+      function resumeSaving() {
+        loadFailed = false;
+        var el = document.getElementById('load-error');
+        if (el) el.classList.add('hidden');
+      }
+
+      // ---- 日付の切り替わり ----
+      function syncToday() {
+        var t = todayStr();
+        if (t === lastToday) return false;
+        var changed = false;
+        [['entry-date', lastToday, t], ['daily-date', lastToday, t], ['monthly-input', lastToday.slice(0, 7), t.slice(0, 7)]].forEach(function (x) {
+          var el = document.getElementById(x[0]);
+          if (el && el.value === x[1]) { el.value = x[2]; changed = true; }
+        });
+        lastToday = t;
+        if (changed) { renderEntryList(); renderDaily(); renderMonthly(); }
+        return changed;
+      }
+
+      // ---- UI Feedback ----
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 1800);
+      }
+
+      function openConfirm(title, message, onOk) {
+        var titleEl = document.getElementById('confirm-title');
+        var msgEl = document.getElementById('confirm-message');
+        var modal = document.getElementById('confirm-modal');
+        if (titleEl) titleEl.textContent = title;
+        if (msgEl) msgEl.textContent = message;
+        confirmCallback = onOk;
+        if (modal) modal.classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        var modal = document.getElementById('confirm-modal');
+        if (modal) modal.classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      // ---- Calculations ----
+      function calcSlip(s) {
+        var serviceSubtotal = num(s.amount1) + num(s.amount2) + num(s.amount3) + num(s.amount4);
+        var isNom = s.customerType === 'nomination' || s.isNomination;
+        var nomFee = isNom ? Math.max(0, num(s.nominationFee)) : 0;
+        var retail = Math.max(0, num(s.retail));
+        var slipGrossTotal = serviceSubtotal + nomFee + retail;
+        var pointUsed = Math.min(slipGrossTotal, Math.max(0, num(s.pointUsed)));
+        var actualReceived = Math.max(0, slipGrossTotal - pointUsed);
+        return {
+          serviceSubtotal: serviceSubtotal,
+          nomFee: nomFee,
+          retail: retail,
+          slipGrossTotal: slipGrossTotal,
+          pointUsed: pointUsed,
+          actualReceived: actualReceived
+        };
+      }
+
+      function calcDay(dateStr) {
+        var list = state.slips.filter(function (s) {
+          return s.date === dateStr;
+        });
+
+        var totalCount = list.length;
+        var cashCount = 0;
+        var cardCount = 0;
+        var pointCount = 0;
+        var retailCount = 0;
+        var cashActual = 0;
+        var autoCardActual = 0;
+        var pointTotal = 0;
+        var retailTotal = 0;
+        var serviceSubtotalTotal = 0;
+        var freeCount = 0;
+        var freeSales = 0;
+        var freeNewCount = 0;
+        var freeNewSales = 0;
+        var freeRepeatCount = 0;
+        var freeRepeatSales = 0;
+        var nomCount = 0;
+        var nomSales = 0;
+        var nomFeeTotal = 0;
+        var nomFeeMap = {};
+
+        list.forEach(function (s) {
+          var c = calcSlip(s);
+          serviceSubtotalTotal += c.serviceSubtotal;
+
+          if (s.paymentMethod === 'card') {
+            cardCount += 1;
+            autoCardActual += c.actualReceived;
+          } else {
+            cashCount += 1;
+            cashActual += c.actualReceived;
+          }
+
+          if (c.pointUsed > 0) {
+            pointCount += 1;
+            pointTotal += c.pointUsed;
+          }
+
+          if (c.retail > 0) {
+            retailCount += 1;
+            retailTotal += c.retail;
+          }
+
+          if (s.customerType === 'nomination' || s.isNomination) {
+            nomCount += 1;
+            nomSales += c.slipGrossTotal;
+            nomFeeTotal += c.nomFee;
+            var key = String(c.nomFee);
+            if (!nomFeeMap[key]) {
+              nomFeeMap[key] = { fee: c.nomFee, count: 0, sales: 0, feeTotal: 0 };
+            }
+            nomFeeMap[key].count += 1;
+            nomFeeMap[key].sales += c.slipGrossTotal;
+            nomFeeMap[key].feeTotal += c.nomFee;
+          } else {
+            freeCount += 1;
+            freeSales += c.slipGrossTotal;
+            if (s.freeType === 'new') {
+              freeNewCount += 1;
+              freeNewSales += c.slipGrossTotal;
+            } else {
+              freeRepeatCount += 1;
+              freeRepeatSales += c.slipGrossTotal;
+            }
+          }
+        });
+
+        var nomFeeBreakdown = Object.keys(nomFeeMap).map(function (k) {
+          return nomFeeMap[k];
+        }).sort(function (a, b) {
+          return a.fee - b.fee;
+        });
+
+        var rawDelta = Object.prototype.hasOwnProperty.call(state.cardOverrides, dateStr)
+          ? num(state.cardOverrides[dateStr])
+          : 0;
+        var hasOverride = rawDelta !== 0;
+        var cardDelta = hasOverride ? rawDelta : 0;
+        var cardDisplay = autoCardActual + cardDelta;
+        // 総売上 = 現金実収 + カード自動集計 + ポイント支払い (手動調整は反映しない)
+        var totalSales = cashActual + autoCardActual + pointTotal;
+
+        return {
+          list: list,
+          totalCount: totalCount,
+          cashCount: cashCount,
+          cardCount: cardCount,
+          pointCount: pointCount,
+          retailCount: retailCount,
+          cashActual: cashActual,
+          autoCardActual: autoCardActual,
+          cardDelta: cardDelta,
+          cardDisplay: cardDisplay,
+          pointTotal: pointTotal,
+          retailTotal: retailTotal,
+          serviceSubtotalTotal: serviceSubtotalTotal,
+          totalSales: totalSales,
+          freeCount: freeCount,
+          freeSales: freeSales,
+          freeNewCount: freeNewCount,
+          freeNewSales: freeNewSales,
+          freeRepeatCount: freeRepeatCount,
+          freeRepeatSales: freeRepeatSales,
+          nomCount: nomCount,
+          nomSales: nomSales,
+          nomFeeTotal: nomFeeTotal,
+          nomFeeBreakdown: nomFeeBreakdown,
+          hasOverride: hasOverride
+        };
+      }
+
+      function getMonthDates(ym) {
+        var set = {};
+        state.slips.forEach(function (s) {
+          if (s.date && s.date.slice(0, 7) === ym) {
+            set[s.date] = true;
+          }
+        });
+        Object.keys(state.cardOverrides).forEach(function (d) {
+          if (d.slice(0, 7) === ym && num(state.cardOverrides[d]) !== 0) {
+            set[d] = true;
+          }
+        });
+        return Object.keys(set).sort();
+      }
+
+      // ---- DOM Helpers ----
+      function setText(id, text) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = text;
+      }
+
+      function renderNomBreakdown(containerId, list) {
+        var el = document.getElementById(containerId);
+        if (!el) return;
+        if (!list || list.length === 0) {
+          el.innerHTML = '<p class="text-[11px] text-slate-400">該当データがありません</p>';
+          return;
+        }
+        el.innerHTML = list.map(function (item) {
+          return (
+            '<div class="flex items-center justify-between gap-2 bg-rose-50/60 border border-rose-100 rounded-xl px-2.5 py-1.5">' +
+              '<div class="min-w-0">' +
+                '<span class="font-bold text-rose-900">' + yen(item.fee) + '</span>' +
+                '<span class="text-slate-600 ml-1.5">' + item.count + '人</span>' +
+              '</div>' +
+              '<div class="text-right shrink-0">' +
+                '<span class="font-bold text-slate-900">売上合計 ' + yen(item.sales) + '</span>' +
+                '<span class="block text-[10px] text-rose-700">(うち指名料 ' + yen(item.feeTotal) + ')</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function formatNomBreakdownCSV(list) {
+        if (!list || list.length === 0) return '';
+        return list.map(function (item) {
+          return yen(item.fee) + ':' + item.count + '人/売上' + item.sales + '(うち指名料' + item.feeTotal + ')';
+        }).join(' | ');
+      }
+
+      // ---- Tab Switching ----
+      function switchTab(tabName) {
+        var panels = document.querySelectorAll('.tab-panel');
+        var btns = document.querySelectorAll('.tab-btn');
+
+        panels.forEach(function (p) {
+          p.classList.toggle('active', p.id === 'tab-' + tabName);
+        });
+
+        btns.forEach(function (b) {
+          var isActive = b.getAttribute('data-tab') === tabName;
+          b.classList.toggle('border-teal-600', isActive);
+          b.classList.toggle('text-teal-700', isActive);
+          b.classList.toggle('bg-teal-50/50', isActive);
+          b.classList.toggle('border-transparent', !isActive);
+          b.classList.toggle('text-slate-500', !isActive);
+        });
+
+        if (tabName === 'input') renderEntryList();
+        if (tabName === 'daily') renderDaily();
+        if (tabName === 'monthly') renderMonthly();
+      }
+
+      // ---- Build Single Slip Card HTML ----
+      function buildSlipCardHTML(slip, idx) {
+        var c = calcSlip(slip);
+        var isNom = slip.customerType === 'nomination' || slip.isNomination;
+        var payCashCls = slip.paymentMethod === 'cash'
+          ? 'bg-emerald-600 text-white border-emerald-600'
+          : 'bg-white text-slate-600 border-slate-300';
+        var payCardCls = slip.paymentMethod === 'card'
+          ? 'bg-sky-600 text-white border-sky-600'
+          : 'bg-white text-slate-600 border-slate-300';
+        var cFreeCls = !isNom
+          ? 'bg-slate-800 text-white border-slate-800'
+          : 'bg-white text-slate-600 border-slate-300';
+        var cNomCls = isNom
+          ? 'bg-rose-600 text-white border-rose-600'
+          : 'bg-white text-slate-600 border-slate-300';
+        var fNewCls = slip.freeType === 'new'
+          ? 'bg-amber-500 text-white border-amber-500'
+          : 'bg-white text-slate-600 border-slate-300';
+        var fRepCls = slip.freeType !== 'new'
+          ? 'bg-slate-700 text-white border-slate-700'
+          : 'bg-white text-slate-600 border-slate-300';
+
+        return (
+          '<div class="flex items-center justify-between pb-2 border-b border-slate-100 gap-2">' +
+            '<div class="flex items-center gap-2 min-w-0 flex-1">' +
+              '<span class="text-xs font-bold bg-teal-100 text-teal-800 px-2.5 py-0.5 rounded-full shrink-0">伝票 #' + (idx + 1) + '</span>' +
+              '<input type="text" data-text-field="menuNote" value="' + escapeAttr(slip.menuNote) + '" placeholder="メモ（任意）" class="flex-1 min-w-0 text-xs px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 focus:outline-none focus:border-teal-500">' +
+            '</div>' +
+            '<button type="button" data-action="delete" data-idx="' + (idx + 1) + '" class="min-w-[34px] min-h-[34px] rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center shrink-0" aria-label="伝票を削除">' +
+              '<i class="fa-regular fa-trash-can text-xs pointer-events-none"></i>' +
+            '</button>' +
+          '</div>' +
+
+          // 2x2 Service Amount Inputs
+          '<div class="grid grid-cols-2 gap-2">' +
+            '<div class="min-w-0">' +
+              '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額1（円）</label>' +
+              '<input type="number" inputmode="numeric" data-field="amount1" value="' + (slip.amount1 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
+            '</div>' +
+            '<div class="min-w-0">' +
+              '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額2（円）</label>' +
+              '<input type="number" inputmode="numeric" data-field="amount2" value="' + (slip.amount2 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
+            '</div>' +
+            '<div class="min-w-0">' +
+              '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額3（円）</label>' +
+              '<input type="number" inputmode="numeric" data-field="amount3" value="' + (slip.amount3 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
+            '</div>' +
+            '<div class="min-w-0">' +
+              '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額4（円）</label>' +
+              '<input type="number" inputmode="numeric" data-field="amount4" value="' + (slip.amount4 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
+            '</div>' +
+          '</div>' +
+
+          // Subtotal row
+          '<div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-1.5 text-xs">' +
+            '<span class="text-slate-600 font-semibold">施術小計（金額1〜4）</span>' +
+            '<span class="js-subtotal font-bold text-slate-900">' + yen(c.serviceSubtotal) + '</span>' +
+          '</div>' +
+
+          // Retail (店販) — subtle neutral style matching standard inputs
+          '<div class="min-w-0">' +
+            '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">店販（円）</label>' +
+            '<input type="number" inputmode="numeric" data-field="retail" value="' + (slip.retail || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
+          '</div>' +
+
+          // Payment Method & Point Used
+          '<div class="grid grid-cols-2 gap-2 items-end">' +
+            '<div class="min-w-0">' +
+              '<span class="block text-[10px] font-bold text-slate-500 mb-1">支払方法</span>' +
+              '<div class="grid grid-cols-2 gap-1">' +
+                '<button type="button" data-action="pay" data-pay="cash" class="min-h-[40px] rounded-xl text-xs font-bold border transition ' + payCashCls + '">現金</button>' +
+                '<button type="button" data-action="pay" data-pay="card" class="min-h-[40px] rounded-xl text-xs font-bold border transition ' + payCardCls + '">カード</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="min-w-0">' +
+              '<label class="block text-[10px] font-bold text-purple-700 mb-1">ポイント利用（円）</label>' +
+              '<input type="number" inputmode="numeric" data-field="pointUsed" value="' + (slip.pointUsed || '') + '" placeholder="0" class="w-full min-h-[40px] px-2.5 rounded-xl border border-purple-300 bg-white text-sm font-bold text-purple-900 focus:outline-none focus:border-purple-500">' +
+            '</div>' +
+          '</div>' +
+
+          // Free / Nomination Toggle
+          '<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">' +
+            '<div class="grid grid-cols-2 gap-1.5">' +
+              '<button type="button" data-action="ctype" data-ctype="free" class="min-h-[38px] rounded-xl text-xs font-bold border transition ' + cFreeCls + '">フリー</button>' +
+              '<button type="button" data-action="ctype" data-ctype="nomination" class="min-h-[38px] rounded-xl text-xs font-bold border transition ' + cNomCls + '">指名</button>' +
+            '</div>' +
+
+            '<div class="flex items-center justify-between gap-2 ' + (isNom ? 'hidden' : '') + '">' +
+              '<span class="text-[11px] font-semibold text-slate-600 shrink-0">フリー区分</span>' +
+              '<div class="grid grid-cols-2 gap-1.5 w-36">' +
+                '<button type="button" data-action="free-type" data-free-type="new" class="min-h-[34px] rounded-lg text-[11px] font-bold border transition ' + fNewCls + '">新規</button>' +
+                '<button type="button" data-action="free-type" data-free-type="repeat" class="min-h-[34px] rounded-lg text-[11px] font-bold border transition ' + fRepCls + '">再来</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="space-y-2 ' + (isNom ? '' : 'hidden') + '">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="text-[11px] font-semibold text-rose-700 shrink-0">指名料</span>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<button type="button" data-action="fee-preset" data-fee="500" class="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-rose-200 bg-white text-rose-700">¥500</button>' +
+                  '<button type="button" data-action="fee-preset" data-fee="1000" class="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-rose-200 bg-white text-rose-700">¥1,000</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="text-[11px] font-semibold text-rose-700 shrink-0">カスタム金額</span>' +
+                '<input type="number" inputmode="numeric" data-field="nominationFee" value="' + (slip.nominationFee || '') + '" placeholder="例: 1000" class="flex-1 min-w-0 min-h-[38px] px-2.5 rounded-lg border border-rose-200 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-rose-500">' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          // Totals
+          '<div class="pt-1.5 border-t border-slate-100 space-y-1 text-xs">' +
+            '<div class="flex items-center justify-between text-slate-500">' +
+              '<span>伝票合計（施術＋指名料＋店販）</span>' +
+              '<span class="js-gross font-semibold text-slate-800">' + yen(c.slipGrossTotal) + '</span>' +
+            '</div>' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="text-slate-600 font-semibold">お会計実収（Pt引後）</span>' +
+              '<span class="js-actual font-bold text-teal-700 text-sm">' + yen(c.actualReceived) + '</span>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      // ---- Render Entry List ----
+      function renderEntryList() {
+        var dateInput = document.getElementById('entry-date');
+        var dateStr = (dateInput && dateInput.value) ? dateInput.value : todayStr();
+        var sDay = calcDay(dateStr);
+
+        setText('entry-day-total', yen(sDay.totalSales));
+        setText('entry-list-count', sDay.list.length + '件');
+
+        var container = document.getElementById('entry-slips-list');
+        if (!container) return;
+
+        if (sDay.list.length === 0) {
+          container.innerHTML =
+            '<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center text-xs text-slate-400">' +
+              'この日の伝票はまだありません。<br>「＋ 新しい伝票を追加する」から入力できます。' +
+            '</div>';
+          return;
+        }
+
+        container.innerHTML = '';
+        sDay.list.forEach(function (slip, idx) {
+          var card = document.createElement('div');
+          card.className = 'bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-3';
+          card.setAttribute('data-slip-id', slip.id);
+          card.innerHTML = buildSlipCardHTML(slip, idx);
+          container.appendChild(card);
+        });
+      }
+
+      // ---- Render Daily Summary ----
+      function renderDaily() {
+        var dateInput = document.getElementById('daily-date');
+        var dateStr = (dateInput && dateInput.value) ? dateInput.value : todayStr();
+        var s = calcDay(dateStr);
+
+        setText('daily-total-sales', yen(s.totalSales));
+        setText('daily-total-count', s.totalCount + '人');
+        setText('daily-cash-sales', yen(s.cashActual));
+        setText('daily-cash-count', s.cashCount + '人');
+        setText('daily-card-sales', yen(s.cardDisplay));
+        setText('daily-card-count', s.cardCount + '人');
+
+        var badge = document.getElementById('daily-card-badge');
+        if (badge) badge.classList.toggle('hidden', !s.hasOverride);
+
+        setText('daily-retail-total', yen(s.retailTotal));
+        setText('daily-retail-count', s.retailCount + '人');
+        setText('daily-point-total', yen(s.pointTotal));
+        setText('daily-point-count', s.pointCount + '人');
+        setText('daily-free-sales', yen(s.freeSales));
+        setText('daily-free-count', s.freeCount + '人');
+        setText('daily-free-new-summary', yen(s.freeNewSales) + ' (' + s.freeNewCount + '人)');
+        setText('daily-free-repeat-summary', yen(s.freeRepeatSales) + ' (' + s.freeRepeatCount + '人)');
+        setText('daily-nom-sales', yen(s.nomSales));
+        setText('daily-nom-count', s.nomCount + '人');
+        setText('daily-nom-fee-total', '指名料計 ' + yen(s.nomFeeTotal));
+        renderNomBreakdown('daily-nom-breakdown', s.nomFeeBreakdown);
+
+        setText('daily-auto-card', yen(s.autoCardActual));
+        var deltaText = s.cardDelta > 0
+          ? ('+' + yen(s.cardDelta))
+          : (s.cardDelta < 0 ? ('-' + yen(Math.abs(s.cardDelta))) : '±¥0');
+        setText('daily-card-delta-display', deltaText);
+        setText('daily-adjusted-card', yen(s.cardDisplay));
+
+        var overrideInput = document.getElementById('input-card-override');
+        if (overrideInput) overrideInput.value = s.hasOverride ? s.cardDelta : '';
+
+        var resetBtn = document.getElementById('btn-reset-override');
+        if (resetBtn) resetBtn.classList.toggle('hidden', !s.hasOverride);
+      }
+
+      // ---- Render Monthly Summary ----
+      function renderMonthly() {
+        var monthInput = document.getElementById('monthly-input');
+        var ym = (monthInput && monthInput.value) ? monthInput.value : thisMonthStr();
+        var dates = getMonthDates(ym);
+
+        var totalSales = 0;
+        var totalCount = 0;
+        var cashActual = 0;
+        var cashCount = 0;
+        var cardDisplay = 0;
+        var cardDeltaTotal = 0;
+        var cardCount = 0;
+        var retailTotal = 0;
+        var retailCount = 0;
+        var pointTotal = 0;
+        var pointCount = 0;
+        var freeSales = 0;
+        var freeCount = 0;
+        var freeNewSales = 0;
+        var freeNewCount = 0;
+        var freeRepeatSales = 0;
+        var freeRepeatCount = 0;
+        var nomSales = 0;
+        var nomCount = 0;
+        var nomFeeTotal = 0;
+        var nomFeeMap = {};
+
+        var tbody = document.getElementById('monthly-table-body');
+        if (tbody) {
+          if (dates.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-400">この月のデータはありません</td></tr>';
+          } else {
+            tbody.innerHTML = '';
+            dates.forEach(function (d) {
+              var s = calcDay(d);
+              totalSales += s.totalSales;
+              totalCount += s.totalCount;
+              cashActual += s.cashActual;
+              cashCount += s.cashCount;
+              cardDisplay += s.cardDisplay;
+              cardDeltaTotal += s.cardDelta;
+              cardCount += s.cardCount;
+              retailTotal += s.retailTotal;
+              retailCount += s.retailCount;
+              pointTotal += s.pointTotal;
+              pointCount += s.pointCount;
+              freeSales += s.freeSales;
+              freeCount += s.freeCount;
+              freeNewSales += s.freeNewSales;
+              freeNewCount += s.freeNewCount;
+              freeRepeatSales += s.freeRepeatSales;
+              freeRepeatCount += s.freeRepeatCount;
+              nomSales += s.nomSales;
+              nomCount += s.nomCount;
+              nomFeeTotal += s.nomFeeTotal;
+
+              s.nomFeeBreakdown.forEach(function (item) {
+                var k = String(item.fee);
+                if (!nomFeeMap[k]) {
+                  nomFeeMap[k] = { fee: item.fee, count: 0, sales: 0, feeTotal: 0 };
+                }
+                nomFeeMap[k].count += item.count;
+                nomFeeMap[k].sales += item.sales;
+                nomFeeMap[k].feeTotal += item.feeTotal;
+              });
+
+              var tr = document.createElement('tr');
+              tr.className = 'hover:bg-slate-50';
+              tr.innerHTML =
+                '<td class="py-2 px-1.5 font-semibold text-slate-700 whitespace-nowrap">' + d.slice(5) + '</td>' +
+                '<td class="py-2 px-1.5 text-right font-bold text-slate-900 whitespace-nowrap">' + yen(s.totalSales) + '</td>' +
+                '<td class="py-2 px-1.5 text-right text-emerald-700 whitespace-nowrap">' + yen(s.cashActual) + '/' + s.cashCount + '</td>' +
+                '<td class="py-2 px-1.5 text-right text-sky-700 whitespace-nowrap">' + yen(s.cardDisplay) + '/' + s.cardCount + '</td>' +
+                '<td class="py-2 px-1.5 text-right text-slate-700 whitespace-nowrap">' + yen(s.retailTotal) + '/' + s.retailCount + '</td>' +
+                '<td class="py-2 px-1.5 text-right text-purple-700 whitespace-nowrap">' + yen(s.pointTotal) + '/' + s.pointCount + '</td>';
+              tbody.appendChild(tr);
+            });
+          }
+        }
+
+        var monthlyBreakdown = Object.keys(nomFeeMap).map(function (k) {
+          return nomFeeMap[k];
+        }).sort(function (a, b) {
+          return a.fee - b.fee;
+        });
+
+        setText('monthly-total-sales', yen(totalSales));
+        setText('monthly-total-count', totalCount + '人');
+        setText('monthly-cash-sales', yen(cashActual));
+        setText('monthly-cash-count', cashCount + '人');
+        setText('monthly-card-sales', yen(cardDisplay));
+        setText('monthly-card-count', cardCount + '人');
+        var deltaTxt = cardDeltaTotal > 0 ? ('+' + yen(cardDeltaTotal)) : (cardDeltaTotal < 0 ? ('-' + yen(Math.abs(cardDeltaTotal))) : '±¥0');
+        setText('monthly-card-delta', '手動調整計 ' + deltaTxt);
+        setText('monthly-retail-total', yen(retailTotal));
+        setText('monthly-retail-count', retailCount + '人');
+        setText('monthly-point-total', yen(pointTotal));
+        setText('monthly-point-count', pointCount + '人');
+        setText('monthly-free-sales', yen(freeSales));
+        setText('monthly-free-count', freeCount + '人');
+        setText('monthly-free-new-summary', yen(freeNewSales) + ' (' + freeNewCount + '人)');
+        setText('monthly-free-repeat-summary', yen(freeRepeatSales) + ' (' + freeRepeatCount + '人)');
+        setText('monthly-nom-sales', yen(nomSales));
+        setText('monthly-nom-count', nomCount + '人');
+        setText('monthly-nom-fee-total', '指名料計 ' + yen(nomFeeTotal));
+        renderNomBreakdown('monthly-nom-breakdown', monthlyBreakdown);
+      }
+
+      // ---- Download / CSV / Backup ----
+      function triggerDownload(filename, content, mime) {
+        var blob = new Blob([content], { type: mime });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportCSV() {
+        var monthInput = document.getElementById('monthly-input');
+        var ym = (monthInput && monthInput.value) ? monthInput.value : thisMonthStr();
+        var dates = getMonthDates(ym);
+        var header = '日付,総売上,施術小計,現金売上,現金人数,カード売上(調整後),カード手動調整額,カード人数,店販合計,店販人数,ポイント利用額,ポイント利用人数,フリー新規売上,フリー新規人数,フリー再来売上,フリー再来人数,フリー合計,フリー人数,指名合計(指名料込),指名人数,指名料合計,指名料別内訳\n';
+        var rows = dates.map(function (d) {
+          var s = calcDay(d);
+          var breakdown = formatNomBreakdownCSV(s.nomFeeBreakdown).replace(/"/g, '""');
+          return [
+            d,
+            s.totalSales,
+            s.serviceSubtotalTotal,
+            s.cashActual,
+            s.cashCount,
+            s.cardDisplay,
+            s.cardDelta,
+            s.cardCount,
+            s.retailTotal,
+            s.retailCount,
+            s.pointTotal,
+            s.pointCount,
+            s.freeNewSales,
+            s.freeNewCount,
+            s.freeRepeatSales,
+            s.freeRepeatCount,
+            s.freeSales,
+            s.freeCount,
+            s.nomSales,
+            s.nomCount,
+            s.nomFeeTotal,
+            '"' + breakdown + '"'
+          ].join(',');
+        }).join('\n');
+        triggerDownload('salon_sales_' + ym + '.csv', '\uFEFF' + header + rows + '\n', 'text/csv;charset=utf-8;');
+        showToast('CSVを書き出しました');
+      }
+
+      function addNewSlip() {
+        var switched = syncToday();
+        var dateInput = document.getElementById('entry-date');
+        var dateStr = (dateInput && dateInput.value) ? dateInput.value : todayStr();
+        state.slips.push(normalizeSlip({ date: dateStr }));
+        saveState();
+        renderEntryList();
+        showToast(switched ? '今日の日付で伝票を追加しました' : '伝票を追加しました');
+      }
+
+      // ---- Event Delegation for Slip List ----
+      function bindSlipListDelegation() {
+        var listEl = document.getElementById('entry-slips-list');
+        if (!listEl) return;
+
+        // Input events (number & text)
+        listEl.addEventListener('input', function (e) {
+          var target = e.target;
+          var card = target.closest('[data-slip-id]');
+          if (!card) return;
+          var slip = findSlipById(card.getAttribute('data-slip-id'));
+          if (!slip) return;
+
+          var textField = target.getAttribute('data-text-field');
+          if (textField) {
+            slip[textField] = target.value;
+            saveState();
+            return;
+          }
+
+          var numField = target.getAttribute('data-field');
+          if (numField) {
+            slip[numField] = Math.max(0, num(target.value));
+            saveState();
+            var c = calcSlip(slip);
+            var subEl = card.querySelector('.js-subtotal');
+            var grossEl = card.querySelector('.js-gross');
+            var actualEl = card.querySelector('.js-actual');
+            if (subEl) subEl.textContent = yen(c.serviceSubtotal);
+            if (grossEl) grossEl.textContent = yen(c.slipGrossTotal);
+            if (actualEl) actualEl.textContent = yen(c.actualReceived);
+
+            var dateInput = document.getElementById('entry-date');
+            var dateStr = (dateInput && dateInput.value) ? dateInput.value : todayStr();
+            setText('entry-day-total', yen(calcDay(dateStr).totalSales));
+          }
+        });
+
+        // Click events (all buttons inside slip cards)
+        listEl.addEventListener('click', function (e) {
+          var btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          var card = btn.closest('[data-slip-id]');
+          if (!card) return;
+          var slip = findSlipById(card.getAttribute('data-slip-id'));
+          if (!slip) return;
+
+          var action = btn.getAttribute('data-action');
+          if (action === 'pay') {
+            slip.paymentMethod = btn.getAttribute('data-pay') === 'card' ? 'card' : 'cash';
+            saveState();
+            renderEntryList();
+          } else if (action === 'ctype') {
+            var nextType = btn.getAttribute('data-ctype') === 'nomination' ? 'nomination' : 'free';
+            slip.customerType = nextType;
+            slip.isNomination = nextType === 'nomination';
+            if (slip.isNomination && !slip.nominationFee) {
+              slip.nominationFee = 500;
+            }
+            saveState();
+            renderEntryList();
+          } else if (action === 'free-type') {
+            slip.freeType = btn.getAttribute('data-free-type') === 'new' ? 'new' : 'repeat';
+            saveState();
+            renderEntryList();
+          } else if (action === 'fee-preset') {
+            slip.customerType = 'nomination';
+            slip.isNomination = true;
+            slip.nominationFee = num(btn.getAttribute('data-fee'));
+            saveState();
+            renderEntryList();
+          } else if (action === 'delete') {
+            var labelIdx = btn.getAttribute('data-idx') || '';
+            openConfirm('伝票の削除', 'この伝票（#' + labelIdx + '）を削除しますか？', function () {
+              state.slips = state.slips.filter(function (x) { return x.id !== slip.id; });
+              saveState();
+              renderEntryList();
+              showToast('伝票を削除しました');
+            });
+          }
+        });
+      }
+
+      // ---- Init ----
+      function init() {
+        loadState();
+
+        var t = todayStr();
+        lastToday = t;
+        var entryDateEl = document.getElementById('entry-date');
+        var dailyDateEl = document.getElementById('daily-date');
+        var monthlyInputEl = document.getElementById('monthly-input');
+        if (entryDateEl) entryDateEl.value = t;
+        if (dailyDateEl) dailyDateEl.value = t;
+        if (monthlyInputEl) monthlyInputEl.value = thisMonthStr();
+
+        // Tab Navigation (Event Delegation)
+        var mainNav = document.getElementById('main-nav');
+        if (mainNav) {
+          mainNav.addEventListener('click', function (e) {
+            var btn = e.target.closest('button[data-tab]');
+            if (!btn) return;
+            switchTab(btn.getAttribute('data-tab'));
+          });
+        }
+
+        // Bind slip list delegation
+        bindSlipListDelegation();
+
+        // Entry date controls
+        if (entryDateEl) entryDateEl.addEventListener('change', renderEntryList);
+        var btnEntryToday = document.getElementById('btn-entry-today');
+        if (btnEntryToday) btnEntryToday.addEventListener('click', function () {
+          if (entryDateEl) entryDateEl.value = todayStr();
+          renderEntryList();
+        });
+        var btnEntryPrev = document.getElementById('btn-entry-prev');
+        if (btnEntryPrev) btnEntryPrev.addEventListener('click', function () {
+          if (entryDateEl) entryDateEl.value = shiftDate(entryDateEl.value, -1);
+          renderEntryList();
+        });
+        var btnEntryNext = document.getElementById('btn-entry-next');
+        if (btnEntryNext) btnEntryNext.addEventListener('click', function () {
+          if (entryDateEl) entryDateEl.value = shiftDate(entryDateEl.value, 1);
+          renderEntryList();
+        });
+
+        // Add slip buttons (Top & Bottom)
+        var btnAddTop = document.getElementById('btn-add-slip-top');
+        var btnAddBottom = document.getElementById('btn-add-slip-bottom');
+        if (btnAddTop) btnAddTop.addEventListener('click', addNewSlip);
+        if (btnAddBottom) btnAddBottom.addEventListener('click', addNewSlip);
+
+        // Daily date controls
+        if (dailyDateEl) dailyDateEl.addEventListener('change', renderDaily);
+        var btnDailyToday = document.getElementById('btn-daily-today');
+        if (btnDailyToday) btnDailyToday.addEventListener('click', function () {
+          if (dailyDateEl) dailyDateEl.value = todayStr();
+          renderDaily();
+        });
+        var btnDailyPrev = document.getElementById('btn-daily-prev');
+        if (btnDailyPrev) btnDailyPrev.addEventListener('click', function () {
+          if (dailyDateEl) dailyDateEl.value = shiftDate(dailyDateEl.value, -1);
+          renderDaily();
+        });
+        var btnDailyNext = document.getElementById('btn-daily-next');
+        if (btnDailyNext) btnDailyNext.addEventListener('click', function () {
+          if (dailyDateEl) dailyDateEl.value = shiftDate(dailyDateEl.value, 1);
+          renderDaily();
+        });
+
+        // Card manual adjustment (±金額)
+        var btnApplyOverride = document.getElementById('btn-apply-override');
+        if (btnApplyOverride) {
+          btnApplyOverride.addEventListener('click', function () {
+            var d = (dailyDateEl && dailyDateEl.value) ? dailyDateEl.value : todayStr();
+            var inp = document.getElementById('input-card-override');
+            var rawVal = inp ? inp.value : '';
+            var delta = num(rawVal);
+            if (String(rawVal).trim() === '' || delta === 0) {
+              delete state.cardOverrides[d];
+              showToast('カード手動調整をクリアしました');
+            } else {
+              state.cardOverrides[d] = delta;
+              showToast('手動調整（' + (delta > 0 ? '+' : '') + delta.toLocaleString('ja-JP') + '円）を保存しました');
+            }
+            saveState();
+            renderDaily();
+          });
+        }
+
+        var btnResetOverride = document.getElementById('btn-reset-override');
+        if (btnResetOverride) {
+          btnResetOverride.addEventListener('click', function () {
+            var d = (dailyDateEl && dailyDateEl.value) ? dailyDateEl.value : todayStr();
+            delete state.cardOverrides[d];
+            saveState();
+            renderDaily();
+            showToast('カード手動調整をクリアしました');
+          });
+        }
+
+        // Monthly controls
+        if (monthlyInputEl) monthlyInputEl.addEventListener('change', renderMonthly);
+        var btnCsvMonthly = document.getElementById('btn-export-csv-monthly');
+        var btnCsvSettings = document.getElementById('btn-export-csv-settings');
+        if (btnCsvMonthly) btnCsvMonthly.addEventListener('click', exportCSV);
+        if (btnCsvSettings) btnCsvSettings.addEventListener('click', exportCSV);
+
+        // JSON Backup
+        var btnBackup = document.getElementById('btn-backup-json');
+        if (btnBackup) {
+          btnBackup.addEventListener('click', function () {
+            if (loadFailed) {
+              var raw = null;
+              try { raw = localStorage.getItem(STORAGE_KEY); } catch (err) { console.error(err); }
+              if (raw) {
+                triggerDownload('salon_raw_' + todayStr() + '.json', raw, 'application/json');
+                showToast('元データを保存しました');
+              } else {
+                showToast('元データを読み出せません');
+              }
+              return;
+            }
+            var payload = JSON.stringify({
+              version: 2,
+              exportedAt: new Date().toISOString(),
+              slips: state.slips,
+              cardOverrides: state.cardOverrides
+            }, null, 2);
+            triggerDownload('salon_backup_' + todayStr() + '.json', payload, 'application/json');
+            showToast('バックアップを保存しました');
+          });
+        }
+
+        // JSON Restore
+        var inputRestore = document.getElementById('input-restore-json');
+        if (inputRestore) {
+          inputRestore.addEventListener('change', function (e) {
+            var file = e.target.files && e.target.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function () {
+              try {
+                var parsed = JSON.parse(String(reader.result || ''));
+                if (!parsed || !Array.isArray(parsed.slips)) {
+                  showToast('形式が正しくありません');
+                  return;
+                }
+                openConfirm('バックアップの復元', '現在のデータをバックアップの内容で上書きしますか？', function () {
+                  resumeSaving();
+                  state.slips = parsed.slips.map(normalizeSlip);
+                  state.cardOverrides = (parsed.cardOverrides && typeof parsed.cardOverrides === 'object') ? parsed.cardOverrides : {};
+                  saveState();
+                  renderEntryList();
+                  renderDaily();
+                  renderMonthly();
+                  showToast('データを復元しました');
+                });
+              } catch (err) {
+                console.error(err);
+                showToast('JSONの読み込みに失敗しました');
+              } finally {
+                e.target.value = '';
+              }
+            };
+            reader.readAsText(file);
+          });
+        }
+
+        // Clear All Data
+        var btnClearAll = document.getElementById('btn-clear-all-trigger');
+        if (btnClearAll) {
+          btnClearAll.addEventListener('click', function () {
+            openConfirm('全データの初期化', 'すべての伝票とカード手動調整を削除します。よろしいですか？', function () {
+              resumeSaving();
+              state.slips = [];
+              state.cardOverrides = {};
+              saveState();
+              renderEntryList();
+              renderDaily();
+              renderMonthly();
+              showToast('全データを初期化しました');
+            });
+          });
+        }
+
+        // Confirm Modal buttons
+        var btnCancel = document.getElementById('btn-confirm-cancel');
+        var btnOk = document.getElementById('btn-confirm-ok');
+        if (btnCancel) btnCancel.addEventListener('click', closeConfirm);
+        if (btnOk) {
+          btnOk.addEventListener('click', function () {
+            var cb = confirmCallback;
+            closeConfirm();
+            if (typeof cb === 'function') cb();
+          });
+        }
+
+        if (loadFailed) document.getElementById('load-error').classList.remove('hidden');
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) syncToday(); });
+        window.addEventListener('pageshow', syncToday);
+        window.addEventListener('focus', syncToday);
+
+        // Initial render
+        renderEntryList();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
+```
