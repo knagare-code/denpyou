@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -1388,7 +1387,7 @@
             slip.customerType = nextType;
             slip.isNomination = nextType === 'nomination';
             if (slip.isNomination && !slip.nominationFee) {
-              slip.nominationFee = 500;
+              slip.nominationFee = 1000;
             }
             saveState();
             renderEntryList();
