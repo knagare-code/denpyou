@@ -706,7 +706,7 @@
           return s.date === dateStr;
         });
 
-        var totalCount = list.length;
+        var totalCount = list.filter(function (s) { return calcSlip(s).slipGrossTotal > 0; }).length;
         var cashCount = 0;
         var cardCount = 0;
         var pointCount = 0;
@@ -729,6 +729,7 @@
 
         list.forEach(function (s) {
           var c = calcSlip(s);
+          if (c.slipGrossTotal === 0) return;
           serviceSubtotalTotal += c.serviceSubtotal;
 
           if (s.paymentMethod === 'card') {
