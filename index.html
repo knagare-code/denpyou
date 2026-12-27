@@ -73,6 +73,8 @@
     .sh-name { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:700; font-size:.95rem; }
     .sh-total { flex-shrink:0; font-weight:700; font-size:1.05rem; }
     .sh-sub { margin-top:.35rem; font-size:.75rem; font-weight:700; color:#334155; }
+    .sh-sub { flex-wrap:wrap; }
+    .sh-tag, .sh-arrow { white-space:nowrap; flex-shrink:0; }
     .sh-tag { padding:.05rem .5rem; border-radius:999px; border:1px solid #cbd5e1; background:#fff; }
     .sh-arrow { margin-left:auto; color:#0f766e; }
     #btn-add-slip-fab { position:fixed; right:max(16px, calc(50% - 14rem + 16px)); bottom:calc(72px + env(safe-area-inset-bottom, 0px)); width:58px; height:58px; border-radius:50%; background:#0d9488; color:#fff; font-size:2rem; line-height:1; z-index:20; box-shadow:0 6px 16px rgba(0,0,0,.3); }
@@ -302,6 +304,10 @@
             <div class="flex items-center justify-between">
               <span class="text-slate-600">伝票のカード支払</span>
               <span id="daily-auto-card" class="font-bold text-slate-800">¥0</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-600">合算分（自動でカードへ）</span>
+              <span id="daily-combined-card" class="font-bold text-purple-900">¥0</span>
             </div>
             <div class="flex items-center justify-between">
               <span class="text-slate-600">伝票のカード加算（±）</span>
@@ -699,14 +705,16 @@
         var isNom = r.customerType === 'nomination' || r.type === 'nomination' || Boolean(r.isNomination);
         var freeType = r.freeType === 'new' ? 'new' : 'repeat';
 
-        // paymentMode: cash | card | split（旧 paymentMethod から復元）
+        // paymentMode: cash | card | split | combined（旧 paymentMethod から復元）
+        // combined=合算：施術は計上・人数に入るが現金/カード支払は0（親など別伝票で支払）
         var mode = r.paymentMode;
-        if (mode !== 'cash' && mode !== 'card' && mode !== 'split') {
+        if (mode !== 'cash' && mode !== 'card' && mode !== 'split' && mode !== 'combined') {
           mode = r.paymentMethod === 'card' ? 'card' : 'cash';
         }
 
         var normalized = {
           id: r.id || genId(),
+          mergedInto: r.mergedInto || '',
           date: r.date || todayStr(),
           menuNote: typeof r.menuNote === 'string' ? r.menuNote : '',
           customerName: typeof r.customerName === 'string' ? r.customerName : '',
@@ -758,7 +766,7 @@
         var before = state.slips.length;
         state.slips = state.slips.filter(function (s) {
           if (exceptId && s.id === exceptId) return true;
-          return !isEmptySlip(s);
+          return !isEmptySlip(s) || mergeChildren(s).length > 0;
         });
         if (state.slips.length !== before) {
           saveState();
@@ -882,7 +890,23 @@
       }
 
       // ---- Calculations ----
-      function calcSlip(s) {
+      // ---- 合算（子の会計を親の伝票へ） ----
+      var mergePickId = null;
+      function mergeParent(s) {
+        if (!s.mergedInto) return null;
+        var p = findSlipById(s.mergedInto);
+        return p && p !== s && p.date === s.date && !p.mergedInto ? p : null;
+      }
+      function mergeChildren(s) {
+        return state.slips.filter(function (x) { return x.mergedInto === s.id && mergeParent(x) === s; });
+      }
+      function ownDue(s) {
+        var c = calcSlip(s, true);
+        return Math.max(0, c.slipGrossTotal - c.pointUsed);
+      }
+      function slipNo(s) { return '#' + (slipIndexOnDate(s.id, s.date) + 1) + (s.customerName.trim() ? ' ' + escapeAttr(s.customerName.trim()) : ''); }
+
+      function calcSlip(s, own) {
         var serviceSubtotal = sumServiceAmounts(s);
         var isNom = s.customerType === 'nomination' || s.isNomination;
         var nomFee = isNom ? Math.max(0, num(s.nominationFee)) : 0;
@@ -891,11 +915,25 @@
         var pointUsed = Math.min(slipGrossTotal, Math.max(0, num(s.pointUsed)));
         var actualReceived = Math.max(0, slipGrossTotal - pointUsed);
 
-        // 支払内訳: cash=全額現金 / card=全額カード / split=現金手入力＋残りカード
-        var mode = s.paymentMode === 'card' || s.paymentMode === 'split' ? s.paymentMode : 'cash';
+        // 支払内訳: cash / card / split / combined(合算＝支払0・人数と売上には残す)
+        var mode = s.paymentMode;
+        if (mode !== 'card' && mode !== 'split' && mode !== 'combined') mode = 'cash';
+        if (!own) {
+          if (mergeParent(s)) {
+            mode = 'combined';
+            actualReceived = 0;
+          } else {
+            if (s.mergedInto) mode = 'cash'; // 合算先が削除された場合
+            mergeChildren(s).forEach(function (x) { actualReceived += ownDue(x); });
+          }
+        }
         var cashPaid;
         var cardPaid;
-        if (mode === 'card') {
+        if (mode === 'combined') {
+          // 親子合算など：この伝票では受け取らない（現金0・カード0）。会計人数・施術売上には含める
+          cashPaid = 0;
+          cardPaid = 0;
+        } else if (mode === 'card') {
           cashPaid = 0;
           cardPaid = actualReceived;
         } else if (mode === 'split') {
@@ -958,20 +996,29 @@
         var nomFeeMap = {};
 
         var cardExtraTotal = 0;
+        // 合算伝票の実収（支払0）→ カード側に自動合算（親カード一括想定）
+        var combinedPaymentTotal = 0;
+        var combinedCount = 0;
 
         list.forEach(function (s) {
           var c = calcSlip(s);
-          if (c.slipGrossTotal === 0 && c.cardExtra === 0) return;
+          if (c.slipGrossTotal === 0 && c.cardExtra === 0 && c.actualReceived === 0) return;
           serviceSubtotalTotal += c.serviceSubtotal;
 
           // 金額はそれぞれの合計。人数は併用時カード側のみ
           cashActual += c.cashPaid;
           autoCardActual += c.cardPaid;
           cardExtraTotal += c.cardExtra;
+          if (c.paymentMode === 'combined' && c.actualReceived > 0) {
+            combinedPaymentTotal += c.actualReceived;
+            combinedCount += 1;
+          }
           if (c.cardPaid > 0) {
             cardCount += 1;
           } else if (c.cashPaid > 0) {
             cashCount += 1;
+          } else if (mergeParent(s)) {
+            cashCount += 1; // 合算された側は現金0円で1件
           } else if (c.cardExtra !== 0) {
             cardCount += 1;
           }
@@ -1025,8 +1072,10 @@
           : 0;
         var hasOverride = false; // 日計の手動調整は廃止（伝票のカード加算を使用）
         var cardDelta = hasOverride ? rawDelta : 0;
-        // カード表示 = 伝票のカード支払 + 伝票のカード加算(総売上外) + 日次手動調整
-        var cardDisplay = autoCardActual + cardExtraTotal + cardDelta;
+        // カード支払ベース = 伝票のカード + 合算伝票の実収（自動でカード側へ）
+        var cardBase = autoCardActual + combinedPaymentTotal;
+        // カード表示 = ベース + 伝票のカード加算(総売上外) + 日次手動調整
+        var cardDisplay = cardBase + cardExtraTotal + cardDelta;
         // 総売上 = 施術小計 + 指名料（店販・カード加算・日次調整は含めない）
         // 店販は店販欄、現金/カード実収は支払内訳として別表示
         var totalSales = serviceSubtotalTotal + nomFeeTotal;
@@ -1040,6 +1089,9 @@
           retailCount: retailCount,
           cashActual: cashActual,
           autoCardActual: autoCardActual,
+          combinedPaymentTotal: combinedPaymentTotal,
+          combinedCount: combinedCount,
+          cardBase: cardBase,
           cardExtraTotal: cardExtraTotal,
           cardDelta: cardDelta,
           cardDisplay: cardDisplay,
@@ -1148,16 +1200,24 @@
       function slipHeadHTML(slip, idx) {
         var c = calcSlip(slip);
         var isNom = slip.customerType === 'nomination' || slip.isNomination;
-        var pay = { cash: ['現金', '#047857'], card: ['カード', '#0369a1'], split: ['併用', '#b45309'] }[c.paymentMode];
+        var payMap = {
+          cash: ['現金', '#047857'],
+          card: ['カード', '#0369a1'],
+          split: ['併用', '#b45309'],
+          combined: ['合算', '#7c3aed']
+        };
+        var pay = payMap[c.paymentMode] || payMap.cash;
         return (
           '<span class="sh-row">' +
             '<span class="sh-no">#' + (idx + 1) + '</span>' +
             '<span class="sh-name">' + escapeAttr(slip.customerName.trim() || '（氏名なし）') + '</span>' +
-            '<span class="sh-total">' + yen(c.slipGrossTotal) + '</span>' +
+            '<span class="sh-total">' + yen(mergeParent(slip) || mergeChildren(slip).length ? c.actualReceived : c.slipGrossTotal) + '</span>' +
           '</span>' +
           '<span class="sh-row sh-sub">' +
             '<span class="sh-tag">' + (isNom ? '指名' : 'フリー・' + (slip.freeType === 'new' ? '新規' : '再来')) + '</span>' +
-            (c.slipGrossTotal > 0
+            (mergeParent(slip) ? '<span class="sh-tag" style="color:#7c3aed">' + slipNo(mergeParent(slip)) + 'へ合算</span>' :
+             mergeChildren(slip).length ? '<span class="sh-tag" style="color:#7c3aed">' + mergeChildren(slip).length + '件分を合算</span>' : '') +
+            (mergeParent(slip) ? '' : c.slipGrossTotal > 0 || c.actualReceived > 0
               ? '<span class="sh-tag" style="color:' + pay[1] + ';border-color:' + pay[1] + '">' + pay[0] + '</span>'
               : '<span class="sh-tag">金額未入力</span>') +
             (c.pointUsed > 0 ? '<span class="sh-tag" style="color:#7e22ce">Pt利用</span>' : '') +
@@ -1195,6 +1255,24 @@
         });
       }
 
+      function mergeInfoHTML(slip) {
+        var box = function (t) { return '<div class="text-xs font-bold text-purple-800 bg-purple-50 border border-purple-200 rounded-lg px-2 py-2 space-y-1.5">' + t + '</div>'; };
+        var btn = function (id, t) { return '<button type="button" data-action="merge-to" data-target="' + id + '" class="block w-full min-h-[44px] text-left px-3 rounded-lg bg-white border border-purple-300">' + t + '</button>'; };
+        if (mergePickId === slip.id) {
+          var list = state.slips.filter(function (x) {
+            return x.id !== slip.id && x.date === slip.date && !x.mergedInto && x.paymentMode !== 'combined';
+          });
+          return box('<div>どの伝票で支払いますか？</div>' +
+            (list.length ? list.map(function (x) { return btn(x.id, slipNo(x) + '（' + yen(calcSlip(x).actualReceived) + '）'); }).join('') : '<div>選べる伝票がありません。先に支払う方の伝票を追加してください。</div>') +
+            btn('', 'やめる'));
+        }
+        var p = mergeParent(slip);
+        if (p) return box(slipNo(p) + ' の伝票で支払い（この伝票の会計は¥0）<br>解除するときは他の支払方法を押してください。');
+        var kids = mergeChildren(slip);
+        if (kids.length) return box('合算中：この伝票の分 ' + yen(ownDue(slip)) + kids.map(function (x) { return '<br>＋ ' + slipNo(x) + ' ' + yen(ownDue(x)); }).join('') + '<br>＝ お会計 ' + yen(calcSlip(slip).actualReceived));
+        return '';
+      }
+
       // ---- Build Single Slip Card HTML ----
       function buildSlipCardHTML(slip, idx) {
         var c = calcSlip(slip);
@@ -1208,6 +1286,9 @@
           : 'bg-white text-slate-600 border-slate-300';
         var paySplitCls = mode === 'split'
           ? 'bg-amber-500 text-white border-amber-500'
+          : 'bg-white text-slate-600 border-slate-300';
+        var payCombinedCls = mode === 'combined'
+          ? 'bg-slate-800 text-white border-slate-800'
           : 'bg-white text-slate-600 border-slate-300';
         var cFreeCls = !isNom
           ? 'bg-slate-800 text-white border-slate-800'
@@ -1280,14 +1361,16 @@
             '<input type="number" step="1" inputmode="numeric" data-field="pointUsed" value="' + (slip.pointUsed || '') + '" placeholder="0" class="w-full min-h-[40px] px-2.5 rounded-xl border border-purple-300 bg-white text-sm font-bold text-purple-900 focus:outline-none focus:border-purple-500">' +
           '</div>' +
 
-          // Payment: 全額現金 / 全額カード / 併用
+          // Payment: 全額現金 / 全額カード / 併用 / 合算
           '<div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">' +
             '<span class="block text-[10px] font-bold text-slate-500">支払方法</span>' +
-            '<div class="grid grid-cols-3 gap-1">' +
+            '<div class="grid grid-cols-2 gap-1">' +
               '<button type="button" data-action="pay" data-pay="cash" class="min-h-[40px] rounded-xl text-[11px] font-bold border transition ' + payCashCls + '">全額現金</button>' +
               '<button type="button" data-action="pay" data-pay="card" class="min-h-[40px] rounded-xl text-[11px] font-bold border transition ' + payCardCls + '">全額カード</button>' +
               '<button type="button" data-action="pay" data-pay="split" class="min-h-[40px] rounded-xl text-[11px] font-bold border transition ' + paySplitCls + '">併用</button>' +
+              '<button type="button" data-action="pay" data-pay="combined" class="min-h-[40px] rounded-xl text-[11px] font-bold border transition ' + payCombinedCls + '">合算</button>' +
             '</div>' +
+            mergeInfoHTML(slip) +
             '<div class="grid grid-cols-2 gap-2 items-end">' +
               '<div class="min-w-0">' +
                 '<label class="block text-[10px] font-bold text-emerald-700 mb-0.5">現金</label>' +
@@ -1305,7 +1388,7 @@
               '<div class="js-card-extra-panel mt-1.5 space-y-1 ' + ((num(slip.cardExtra) !== 0) ? '' : 'hidden') + '">' +
                 '<label class="block text-[10px] font-bold text-amber-800">カード加算（±可・総売上外）</label>' +
                 '<input type="number" step="1" inputmode="numeric" data-field="cardExtra" value="' + (slip.cardExtra ? slip.cardExtra : '') + '" placeholder="例: 50 または -30" class="w-full min-h-[38px] px-2.5 rounded-xl border border-amber-200 bg-white text-sm font-bold text-amber-900 focus:outline-none focus:border-amber-500">' +
-                '<p class="text-[10px] text-slate-500">日計のカード「調整後」にだけ反映。総売上には入りません。</p>' +
+                '<p class="text-[10px] text-slate-500">日計のカード「調整後」にだけ反映。総売上には入りません。合算した金額は支払う伝票の支払方法で集計します。</p>' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -1497,7 +1580,8 @@
         setText('daily-total-count', s.totalCount + '人');
         setText('daily-cash-sales', yen(s.cashActual));
         setText('daily-cash-count', s.cashCount + '人');
-        setText('daily-card-sales', yen(s.autoCardActual));
+        // カード売上は合算分を自動加算したベース（加算・調整があるときだけバッジで調整後を表示）
+        setText('daily-card-sales', yen(s.cardBase));
         setText('daily-card-count', s.cardCount + '人');
 
         var badge = document.getElementById('daily-card-badge');
@@ -1524,6 +1608,7 @@
         renderNomBreakdown('daily-nom-breakdown', s.nomFeeBreakdown);
 
         setText('daily-auto-card', yen(s.autoCardActual));
+        setText('daily-combined-card', yen(num(s.combinedPaymentTotal)));
         setText('daily-slip-extra', signedYen(num(s.cardExtraTotal)));
         setText('daily-card-delta-display', signedYen(s.cardDelta));
         setText('daily-adjusted-card', yen(s.cardDisplay));
@@ -1578,7 +1663,7 @@
               cashActual += s.cashActual;
               cashCount += s.cashCount;
               cardDisplay += s.cardDisplay;
-              cardAuto += s.autoCardActual;
+              cardAuto += num(s.cardBase != null ? s.cardBase : s.autoCardActual);
               cardExtraSum += num(s.cardExtraTotal);
               cardDeltaTotal += s.cardDelta;
               cardCount += s.cardCount;
@@ -1682,7 +1767,7 @@
         var monthInput = document.getElementById('monthly-input');
         var ym = (monthInput && monthInput.value) ? monthInput.value : thisMonthStr();
         var dates = getMonthDates(ym);
-        var header = '日付,総売上,施術小計,現金売上,現金人数,カード売上(支払),カード加算(総売上外),カード売上(調整後),カード日次調整額,カード人数,店販合計,店販人数,ポイント利用額,ポイント利用人数,フリー新規売上,フリー新規人数,フリー再来売上,フリー再来人数,フリー合計,フリー人数,指名合計(施術+指名料・店販除く),指名人数,指名料合計,指名料別内訳\n';
+        var header = '日付,総売上,施術小計,現金売上,現金人数,カード売上(支払),合算分(カードへ自動),カード売上(合算込),カード加算(総売上外),カード売上(調整後),カード日次調整額,カード人数,店販合計,店販人数,ポイント利用額,ポイント利用人数,フリー新規売上,フリー新規人数,フリー再来売上,フリー再来人数,フリー合計,フリー人数,指名合計(施術+指名料・店販除く),指名人数,指名料合計,指名料別内訳\n';
         var rows = dates.map(function (d) {
           var s = calcDay(d);
           var breakdown = formatNomBreakdownCSV(s.nomFeeBreakdown).replace(/"/g, '""');
@@ -1693,6 +1778,8 @@
             s.cashActual,
             s.cashCount,
             s.autoCardActual,
+            s.combinedPaymentTotal || 0,
+            s.cardBase != null ? s.cardBase : s.autoCardActual,
             s.cardExtraTotal || 0,
             s.cardDisplay,
             s.cardDelta,
@@ -1856,6 +1943,17 @@
           });
         });
 
+        listEl.addEventListener('input', function (e) {
+          var card = e.target.closest('[data-slip-id]');
+          var slip = card && findSlipById(card.getAttribute('data-slip-id'));
+          if (!slip) return;
+          var p = mergeParent(slip);
+          (p ? [p] : mergeChildren(slip)).forEach(function (x) {
+            var other = listEl.querySelector('[data-slip-id="' + x.id + '"]');
+            if (other) refreshSlipCard(other, x, slipIndexOnDate(x.id, x.date));
+          });
+        });
+
         // Click events (all buttons inside slip cards)
         listEl.addEventListener('click', function (e) {
           var btn = e.target.closest('button[data-action]');
@@ -1900,6 +1998,14 @@
           }
           if (action === 'pay') {
             var pay = btn.getAttribute('data-pay');
+            if (pay === 'combined') {
+              mergePickId = slip.id;
+              refreshSlipCard(card, slip, idx);
+              return;
+            }
+            var wasMerged = !!slip.mergedInto;
+            slip.mergedInto = '';
+            mergePickId = null;
             if (pay === 'card') {
               slip.paymentMode = 'card';
               slip.cashPaid = 0;
@@ -1910,13 +2016,30 @@
               if (!slip.cashPaid) {
                 slip.cashPaid = cPay.actualReceived > 0 ? Math.floor(cPay.actualReceived / 2) : 0;
               }
+            } else if (pay === 'combined') {
+              // 合算：現金0・カード0（人数・施術売上は残す）
+              slip.paymentMode = 'combined';
+              slip.cashPaid = 0;
             } else {
               slip.paymentMode = 'cash';
               slip.cashPaid = 0; // calcSlip が実収全額を現金に振る
             }
             saveState();
-            refreshSlipCard(card, slip, idx);
+            if (wasMerged) renderEntryList();
+            else refreshSlipCard(card, slip, idx);
             setText('entry-day-total', yen(calcDay(dateStr).totalSales));
+          } else if (action === 'merge-to') {
+            var target = findSlipById(btn.getAttribute('data-target'));
+            mergePickId = null;
+            if (target) {
+              mergeChildren(slip).forEach(function (x) { x.mergedInto = target.id; });
+              slip.mergedInto = target.id;
+              slip.paymentMode = 'combined';
+              slip.cashPaid = 0;
+              saveState();
+              showToast('会計を合算しました');
+            }
+            renderEntryList();
           } else if (action === 'ctype') {
             var nextType = btn.getAttribute('data-ctype') === 'nomination' ? 'nomination' : 'free';
             slip.customerType = nextType;
