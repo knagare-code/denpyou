@@ -272,11 +272,11 @@
           </div>
           <div class="bg-white border border-rose-200 rounded-2xl p-3.5 shadow-sm min-w-0">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-bold text-rose-700">指名合計（込）</span>
+              <span class="text-[11px] font-bold text-rose-700">指名合計</span>
               <span id="daily-nom-count" class="text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
             </div>
             <div id="daily-nom-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
-            <div class="text-[10px] text-slate-500 mt-1">施術＋指名料＋店販</div>
+            <div class="text-[10px] text-slate-500 mt-1">施術＋指名料（店販は別）</div>
           </div>
         </div>
 
@@ -284,7 +284,7 @@
         <div class="bg-white border border-rose-200/90 rounded-2xl p-3.5 shadow-sm space-y-2">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-bold text-rose-800 flex items-center gap-1.5">
-              <i class="fa-solid fa-list-ol"></i>指名料別内訳（売上込）
+              <i class="fa-solid fa-list-ol"></i>指名料別内訳（施術＋指名料）
             </h2>
             <span id="daily-nom-fee-total" class="text-[11px] font-bold text-rose-700">指名料計 ¥0</span>
           </div>
@@ -404,11 +404,11 @@
           </div>
           <div class="bg-white border border-rose-200 rounded-2xl p-3.5 shadow-sm min-w-0">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-bold text-rose-700">指名合計（込）</span>
+              <span class="text-[11px] font-bold text-rose-700">指名合計</span>
               <span id="monthly-nom-count" class="text-[10px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
             </div>
             <div id="monthly-nom-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
-            <div class="text-[10px] text-slate-500 mt-1">施術＋指名料＋店販</div>
+            <div class="text-[10px] text-slate-500 mt-1">施術＋指名料（店販は別）</div>
           </div>
         </div>
 
@@ -416,7 +416,7 @@
         <div class="bg-white border border-rose-200/90 rounded-2xl p-3.5 shadow-sm space-y-2">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-bold text-rose-800 flex items-center gap-1.5">
-              <i class="fa-solid fa-list-ol"></i>月間 指名料別内訳（売上込）
+              <i class="fa-solid fa-list-ol"></i>月間 指名料別内訳（施術＋指名料）
             </h2>
             <span id="monthly-nom-fee-total" class="text-[11px] font-bold text-rose-700">指名料計 ¥0</span>
           </div>
@@ -956,14 +956,15 @@
           if (c.slipGrossTotal > 0) {
             if (s.customerType === 'nomination' || s.isNomination) {
               nomCount += 1;
-              nomSales += c.slipGrossTotal;
+              // 指名合計は施術＋指名料のみ（店販は店販欄で別集計）
+              nomSales += c.serviceSubtotal + c.nomFee;
               nomFeeTotal += c.nomFee;
               var key = String(c.nomFee);
               if (!nomFeeMap[key]) {
                 nomFeeMap[key] = { fee: c.nomFee, count: 0, sales: 0, feeTotal: 0 };
               }
               nomFeeMap[key].count += 1;
-              nomFeeMap[key].sales += c.slipGrossTotal;
+              nomFeeMap[key].sales += c.serviceSubtotal + c.nomFee;
               nomFeeMap[key].feeTotal += c.nomFee;
             } else {
               freeCount += 1;
@@ -1636,7 +1637,7 @@
         var monthInput = document.getElementById('monthly-input');
         var ym = (monthInput && monthInput.value) ? monthInput.value : thisMonthStr();
         var dates = getMonthDates(ym);
-        var header = '日付,総売上,施術小計,現金売上,現金人数,カード売上(支払),カード加算(総売上外),カード売上(調整後),カード日次調整額,カード人数,店販合計,店販人数,ポイント利用額,ポイント利用人数,フリー新規売上,フリー新規人数,フリー再来売上,フリー再来人数,フリー合計,フリー人数,指名合計(指名料込),指名人数,指名料合計,指名料別内訳\n';
+        var header = '日付,総売上,施術小計,現金売上,現金人数,カード売上(支払),カード加算(総売上外),カード売上(調整後),カード日次調整額,カード人数,店販合計,店販人数,ポイント利用額,ポイント利用人数,フリー新規売上,フリー新規人数,フリー再来売上,フリー再来人数,フリー合計,フリー人数,指名合計(施術+指名料・店販除く),指名人数,指名料合計,指名料別内訳\n';
         var rows = dates.map(function (d) {
           var s = calcDay(d);
           var breakdown = formatNomBreakdownCSV(s.nomFeeBreakdown).replace(/"/g, '""');
