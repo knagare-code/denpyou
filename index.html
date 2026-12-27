@@ -200,55 +200,8 @@
           </div>
           <div id="daily-total-sales" class="text-3xl font-bold mt-1 tracking-tight">¥0</div>
           <p class="text-[10px] text-teal-100 mt-1.5 leading-relaxed">
-            ※現金＋カード＋ポイント支払いの合計です（店販・指名料込）。カード加算は含みません。
+            ※施術＋指名料の合計です。店販・カード加算は含みません（店販は下の店販欄）。
           </p>
-        </div>
-
-        <!-- Payment Breakdown Grid -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-sm min-w-0">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
-                <i class="fa-solid fa-money-bill-wave"></i>現金実収
-              </span>
-              <span id="daily-cash-count" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
-            </div>
-            <div id="daily-cash-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
-          </div>
-          <div class="bg-white border border-sky-200 rounded-2xl p-3.5 shadow-sm min-w-0">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-bold text-sky-700 flex items-center gap-1">
-                <i class="fa-regular fa-credit-card"></i>カード売上
-              </span>
-              <span id="daily-card-count" class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
-            </div>
-            <div id="daily-card-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
-            <div id="daily-card-badge" class="hidden text-[10px] font-bold text-amber-700 mt-0.5">調整後 ¥0</div>
-          </div>
-        </div>
-
-        <!-- Retail & Point Cards (Subtle Neutral Retail Style) -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm min-w-0">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
-                <i class="fa-solid fa-bag-shopping text-slate-400"></i>店販合計
-              </span>
-              <span id="daily-retail-count" class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">0人</span>
-            </div>
-            <div id="daily-retail-total" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
-            <div class="text-[10px] text-slate-500 mt-0.5">※総売上に含まれます</div>
-          </div>
-          <div class="bg-white border border-purple-200 rounded-2xl p-3.5 shadow-sm min-w-0">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-bold text-purple-700 flex items-center gap-1">
-                <i class="fa-solid fa-coins"></i>ポイント計
-              </span>
-              <span id="daily-point-count" class="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
-            </div>
-            <div id="daily-point-total" class="text-lg font-bold text-purple-900 mt-1 truncate">¥0</div>
-            <div class="text-[10px] text-slate-500 mt-0.5">別集計（売上から引かない）</div>
-          </div>
         </div>
 
         <!-- Free & Nomination Totals -->
@@ -277,6 +230,53 @@
             </div>
             <div id="daily-nom-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
             <div class="text-[10px] text-slate-500 mt-1">施術＋指名料（店販は別）</div>
+          </div>
+        </div>
+
+        <!-- Retail & Point Cards -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                <i class="fa-solid fa-bag-shopping text-slate-400"></i>店販合計
+              </span>
+              <span id="daily-retail-count" class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">0人</span>
+            </div>
+            <div id="daily-retail-total" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">※総売上には含みません</div>
+          </div>
+          <div class="bg-white border border-purple-200 rounded-2xl p-3.5 shadow-sm min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-purple-700 flex items-center gap-1">
+                <i class="fa-solid fa-coins"></i>ポイント計
+              </span>
+              <span id="daily-point-count" class="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
+            </div>
+            <div id="daily-point-total" class="text-lg font-bold text-purple-900 mt-1 truncate">¥0</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">別集計（売上から引かない）</div>
+          </div>
+        </div>
+
+        <!-- Payment Breakdown Grid -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-sm min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+                <i class="fa-solid fa-money-bill-wave"></i>現金実収
+              </span>
+              <span id="daily-cash-count" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
+            </div>
+            <div id="daily-cash-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
+          </div>
+          <div class="bg-white border border-sky-200 rounded-2xl p-3.5 shadow-sm min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-sky-700 flex items-center gap-1">
+                <i class="fa-regular fa-credit-card"></i>カード売上
+              </span>
+              <span id="daily-card-count" class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
+            </div>
+            <div id="daily-card-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
+            <div id="daily-card-badge" class="hidden text-[10px] font-bold text-amber-700 mt-0.5">調整後 ¥0</div>
           </div>
         </div>
 
@@ -338,49 +338,8 @@
           </div>
           <div id="monthly-total-sales" class="text-3xl font-bold mt-1 tracking-tight">¥0</div>
           <p class="text-[10px] text-slate-300 mt-1.5">
-            ※現金＋カード＋ポイント支払いの合計です（店販・指名料込）。カード加算は含みません。
+            ※施術＋指名料の合計です。店販・カード加算は含みません（店販は下の店販欄）。
           </p>
-        </div>
-
-        <!-- Monthly Payment Breakdown -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-sm min-w-0">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-bold text-emerald-700">現金実収</span>
-              <span id="monthly-cash-count" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
-            </div>
-            <div id="monthly-cash-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
-          </div>
-          <div class="bg-white border border-sky-200 rounded-2xl p-3.5 shadow-sm min-w-0">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-bold text-sky-700">カード売上</span>
-              <span id="monthly-card-count" class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
-            </div>
-            <div id="monthly-card-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
-            <div id="monthly-card-delta" class="text-[10px] font-semibold text-slate-500 mt-0.5">調整なし</div>
-          </div>
-        </div>
-
-        <!-- Monthly Retail & Points -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm min-w-0">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
-                <i class="fa-solid fa-bag-shopping text-slate-400"></i>月間店販
-              </span>
-              <span id="monthly-retail-count" class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">0人</span>
-            </div>
-            <div id="monthly-retail-total" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
-          </div>
-          <div class="bg-white border border-purple-200 rounded-2xl p-3.5 shadow-sm min-w-0">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-bold text-purple-700 flex items-center gap-1">
-                <i class="fa-solid fa-coins"></i>月間Pt
-              </span>
-              <span id="monthly-point-count" class="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
-            </div>
-            <div id="monthly-point-total" class="text-lg font-bold text-purple-900 mt-1 truncate">¥0</div>
-          </div>
         </div>
 
         <!-- Monthly Free & Nomination -->
@@ -412,6 +371,47 @@
           </div>
         </div>
 
+        <!-- Monthly Retail & Points -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-slate-700 flex items-center gap-1">
+                <i class="fa-solid fa-bag-shopping text-slate-400"></i>月間店販
+              </span>
+              <span id="monthly-retail-count" class="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">0人</span>
+            </div>
+            <div id="monthly-retail-total" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
+          </div>
+          <div class="bg-white border border-purple-200 rounded-2xl p-3.5 shadow-sm min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-purple-700 flex items-center gap-1">
+                <i class="fa-solid fa-coins"></i>月間Pt
+              </span>
+              <span id="monthly-point-count" class="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
+            </div>
+            <div id="monthly-point-total" class="text-lg font-bold text-purple-900 mt-1 truncate">¥0</div>
+          </div>
+        </div>
+
+        <!-- Monthly Payment Breakdown -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-sm min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-emerald-700">現金実収</span>
+              <span id="monthly-cash-count" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
+            </div>
+            <div id="monthly-cash-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
+          </div>
+          <div class="bg-white border border-sky-200 rounded-2xl p-3.5 shadow-sm min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-sky-700">カード売上</span>
+              <span id="monthly-card-count" class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full shrink-0">0人</span>
+            </div>
+            <div id="monthly-card-sales" class="text-lg font-bold text-slate-900 mt-1 truncate">¥0</div>
+            <div id="monthly-card-delta" class="text-[10px] font-semibold text-slate-500 mt-0.5">調整なし</div>
+          </div>
+        </div>
+
         <!-- Monthly Nomination Fee Tier Breakdown -->
         <div class="bg-white border border-rose-200/90 rounded-2xl p-3.5 shadow-sm space-y-2">
           <div class="flex items-center justify-between">
@@ -429,19 +429,18 @@
         <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-2">
           <h2 class="text-xs font-bold text-slate-700">日別一覧</h2>
           <div class="overflow-x-auto -mx-1 px-1">
-            <table class="w-full text-[11px] border-collapse min-w-[360px]">
+            <table class="w-full text-[11px] border-collapse table-fixed">
               <thead>
                 <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                  <th class="py-2 px-1.5 text-left font-bold">日付</th>
-                  <th class="py-2 px-1.5 text-right font-bold">総売上</th>
-                  <th class="py-2 px-1.5 text-right font-bold">現金/人</th>
-                  <th class="py-2 px-1.5 text-right font-bold">カード/人</th>
-                  <th class="py-2 px-1.5 text-right font-bold">店販/人</th>
-                  <th class="py-2 px-1.5 text-right font-bold">Pt/人</th>
+                  <th class="py-2 px-1 w-[18%] text-left font-bold">日付</th>
+                  <th class="py-2 px-1 w-[20.5%] text-right font-bold">総売上/件</th>
+                  <th class="py-2 px-1 w-[20.5%] text-right font-bold">指名/件</th>
+                  <th class="py-2 px-1 w-[20.5%] text-right font-bold">フリー/件</th>
+                  <th class="py-2 px-1 w-[20.5%] text-right font-bold">店販/件</th>
                 </tr>
               </thead>
               <tbody id="monthly-table-body" class="divide-y divide-slate-100">
-                <tr><td colspan="6" class="py-4 text-center text-slate-400">データがありません</td></tr>
+                <tr><td colspan="5" class="py-4 text-center text-slate-400">データがありません</td></tr>
               </tbody>
             </table>
           </div>
@@ -968,13 +967,14 @@
               nomFeeMap[key].feeTotal += c.nomFee;
             } else {
               freeCount += 1;
-              freeSales += c.slipGrossTotal;
+              // フリー合計も店販を含めない（店販は店販欄で別集計）
+              freeSales += c.serviceSubtotal;
               if (s.freeType === 'new') {
                 freeNewCount += 1;
-                freeNewSales += c.slipGrossTotal;
+                freeNewSales += c.serviceSubtotal;
               } else {
                 freeRepeatCount += 1;
-                freeRepeatSales += c.slipGrossTotal;
+                freeRepeatSales += c.serviceSubtotal;
               }
             }
           }
@@ -993,8 +993,9 @@
         var cardDelta = hasOverride ? rawDelta : 0;
         // カード表示 = 伝票のカード支払 + 伝票のカード加算(総売上外) + 日次手動調整
         var cardDisplay = autoCardActual + cardExtraTotal + cardDelta;
-        // 総売上 = 現金 + カード支払 + ポイント（cardExtra・日次調整は含めない）
-        var totalSales = cashActual + autoCardActual + pointTotal;
+        // 総売上 = 施術小計 + 指名料（店販・カード加算・日次調整は含めない）
+        // 店販は店販欄、現金/カード実収は支払内訳として別表示
+        var totalSales = serviceSubtotalTotal + nomFeeTotal;
 
         return {
           list: list,
@@ -1529,7 +1530,7 @@
         var tbody = document.getElementById('monthly-table-body');
         if (tbody) {
           if (dates.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-400">この月のデータはありません</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">この月のデータはありません</td></tr>';
           } else {
             tbody.innerHTML = '';
             dates.forEach(function (d) {
@@ -1567,16 +1568,22 @@
                 nomFeeMap[k].feeTotal += item.feeTotal;
               });
 
+              function cellAmtCount(amount, count, amtClass) {
+                return (
+                  '<td class="py-1.5 px-1 text-right align-middle">' +
+                    '<div class="font-bold tabular-nums ' + amtClass + ' leading-tight">' + yen(amount) + '</div>' +
+                    '<div class="text-[10px] text-slate-500 tabular-nums leading-tight">' + count + '件</div>' +
+                  '</td>'
+                );
+              }
               var tr = document.createElement('tr');
               tr.className = 'hover:bg-slate-50';
               tr.innerHTML =
-                '<td class="py-2 px-1.5 font-semibold text-slate-700 whitespace-nowrap">' + d.slice(5) + '</td>' +
-                '<td class="py-2 px-1.5 text-right font-bold text-slate-900 whitespace-nowrap">' + yen(s.totalSales) + '</td>' +
-                '<td class="py-2 px-1.5 text-right text-emerald-700 whitespace-nowrap">' + yen(s.cashActual) + '/' + s.cashCount + '</td>' +
-                '<td class="py-2 px-1.5 text-right text-sky-700 whitespace-nowrap">' + yen(s.autoCardActual) + '/' + s.cardCount +
-                  (s.cardDisplay !== s.autoCardActual ? '<span class="block text-[10px] font-semibold text-amber-700">調整後' + yen(s.cardDisplay) + '</span>' : '') + '</td>' +
-                '<td class="py-2 px-1.5 text-right text-slate-700 whitespace-nowrap">' + yen(s.retailTotal) + '/' + s.retailCount + '</td>' +
-                '<td class="py-2 px-1.5 text-right text-purple-700 whitespace-nowrap">' + yen(s.pointTotal) + '/' + s.pointCount + '</td>';
+                '<td class="py-1.5 px-1 font-semibold text-slate-700 align-middle">' + d.slice(5) + '</td>' +
+                cellAmtCount(s.totalSales, s.totalCount, 'text-slate-900') +
+                cellAmtCount(s.nomSales, s.nomCount, 'text-rose-700') +
+                cellAmtCount(s.freeSales, s.freeCount, 'text-slate-700') +
+                cellAmtCount(s.retailTotal, s.retailCount, 'text-slate-600');
               tbody.appendChild(tr);
             });
           }
