@@ -152,9 +152,12 @@
         </button>
 
         <!-- Slip List Header -->
-        <div class="flex items-center justify-between px-1">
-          <h2 class="text-xs font-bold text-slate-600">伝票一覧（入力すると自動保存）</h2>
-          <span id="entry-list-count" class="text-[11px] font-bold text-slate-500">0件</span>
+        <div class="flex items-center justify-between px-1 gap-2">
+          <h2 class="text-xs font-bold text-slate-600 min-w-0">伝票一覧（自動保存）</h2>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-slip-sort" class="text-[11px] font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 px-2.5 py-1 rounded-lg">新しい順</button>
+            <span id="entry-list-count" class="text-[11px] font-bold text-slate-500">0件</span>
+          </div>
         </div>
 
         <!-- Slip Cards Container (Event Delegated) -->
@@ -535,7 +538,8 @@
 
       var state = {
         slips: [],
-        cardOverrides: {}
+        cardOverrides: {},
+        slipSortOrder: 'newest' // 'newest' | 'oldest'
       };
 
       // ---- Utilities ----
@@ -739,6 +743,9 @@
           var validated = validateStoredData(parsed);
           state.slips = validated.slips;
           state.cardOverrides = validated.cardOverrides;
+          if (parsed.slipSortOrder === 'oldest' || parsed.slipSortOrder === 'newest') {
+            state.slipSortOrder = parsed.slipSortOrder;
+          }
         } catch (err) {
           console.error('Load error:', err);
           loadFailed = true;
@@ -1385,6 +1392,16 @@
         updatePointWarn(card, slip, c);
       }
 
+      // 日付内の伝票を表示順で取得（新しい順 / 古い順）
+      function getSlipsForDate(dateStr) {
+        var list = state.slips.filter(function (s) { return s.date === dateStr; });
+        if (state.slipSortOrder === 'newest') {
+          list = list.slice().reverse();
+        }
+        return list;
+      }
+
+      // 伝票番号は常に追加順（古い順）の #1, #2…。表示順とは独立
       function slipIndexOnDate(slipId, dateStr) {
         var list = state.slips.filter(function (s) { return s.date === dateStr; });
         for (var i = 0; i < list.length; i++) {
@@ -1398,14 +1415,20 @@
         var dateInput = document.getElementById('entry-date');
         var dateStr = (dateInput && dateInput.value) ? dateInput.value : todayStr();
         var sDay = calcDay(dateStr);
+        var list = getSlipsForDate(dateStr);
 
         setText('entry-day-total', yen(sDay.totalSales));
-        setText('entry-list-count', sDay.list.length + '件');
+        setText('entry-list-count', list.length + '件');
+
+        var sortBtn = document.getElementById('btn-slip-sort');
+        if (sortBtn) {
+          sortBtn.textContent = state.slipSortOrder === 'newest' ? '新しい順' : '古い順';
+        }
 
         var container = document.getElementById('entry-slips-list');
         if (!container) return;
 
-        if (sDay.list.length === 0) {
+        if (list.length === 0) {
           container.innerHTML =
             '<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center text-xs text-slate-400">' +
               'この日の伝票はまだありません。<br>「＋ 新しい伝票を追加する」から入力できます。' +
@@ -1414,11 +1437,11 @@
         }
 
         container.innerHTML = '';
-        sDay.list.forEach(function (slip, idx) {
+        list.forEach(function (slip) {
           var card = document.createElement('div');
           card.className = 'slip-card';
           card.setAttribute('data-slip-id', slip.id);
-          card.innerHTML = buildSlipCardHTML(slip, idx);
+          card.innerHTML = buildSlipCardHTML(slip, slipIndexOnDate(slip.id, dateStr));
           container.appendChild(card);
         });
         applyOpenState();
@@ -1944,6 +1967,16 @@
         if (btnAddBottom) btnAddBottom.addEventListener('click', addNewSlip);
         document.getElementById('btn-add-slip-fab').addEventListener('click', addNewSlip);
 
+        // 伝票の並び順（新しい順 / 古い順）※番号は常に追加順
+        var btnSlipSort = document.getElementById('btn-slip-sort');
+        if (btnSlipSort) {
+          btnSlipSort.addEventListener('click', function () {
+            state.slipSortOrder = state.slipSortOrder === 'newest' ? 'oldest' : 'newest';
+            saveState();
+            renderEntryList();
+          });
+        }
+
         // Daily date controls
         if (dailyDateEl) dailyDateEl.addEventListener('change', renderDaily);
         var btnDailyToday = document.getElementById('btn-daily-today');
@@ -2019,7 +2052,8 @@
               version: 2,
               exportedAt: new Date().toISOString(),
               slips: state.slips,
-              cardOverrides: state.cardOverrides
+              cardOverrides: state.cardOverrides,
+              slipSortOrder: state.slipSortOrder
             }, null, 2);
             triggerDownload('salon_backup_' + todayStr() + '.json', payload, 'application/json');
             showToast('バックアップを保存しました');
@@ -2046,6 +2080,9 @@
                 openConfirm('バックアップの復元', '現在のデータをバックアップの内容で上書きしますか？', function () {
                   state.slips = validated.slips;
                   state.cardOverrides = validated.cardOverrides;
+                  if (parsed.slipSortOrder === 'oldest' || parsed.slipSortOrder === 'newest') {
+                    state.slipSortOrder = parsed.slipSortOrder;
+                  }
                   resumeSaving();
                   saveState();
                   renderEntryList();
@@ -2106,6 +2143,9 @@
             var validated = validateStoredData(parsed);
             state.slips = validated.slips;
             state.cardOverrides = validated.cardOverrides;
+            if (parsed.slipSortOrder === 'oldest' || parsed.slipSortOrder === 'newest') {
+              state.slipSortOrder = parsed.slipSortOrder;
+            }
             loadFailed = false;
             var errEl = document.getElementById('load-error');
             if (errEl) errEl.classList.add('hidden');
