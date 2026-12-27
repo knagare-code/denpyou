@@ -1408,8 +1408,9 @@
         return list;
       }
 
+      // 伝票番号は常に追加順（古い順）の #1, #2…。表示順とは独立
       function slipIndexOnDate(slipId, dateStr) {
-        var list = getSlipsForDate(dateStr);
+        var list = state.slips.filter(function (s) { return s.date === dateStr; });
         for (var i = 0; i < list.length; i++) {
           if (list[i].id === slipId) return i;
         }
@@ -1443,11 +1444,11 @@
         }
 
         container.innerHTML = '';
-        list.forEach(function (slip, idx) {
+        list.forEach(function (slip) {
           var card = document.createElement('div');
           card.className = 'slip-card';
           card.setAttribute('data-slip-id', slip.id);
-          card.innerHTML = buildSlipCardHTML(slip, idx);
+          card.innerHTML = buildSlipCardHTML(slip, slipIndexOnDate(slip.id, dateStr));
           container.appendChild(card);
         });
         applyOpenState();
