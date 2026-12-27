@@ -541,6 +541,33 @@
         slipSortOrder: 'newest' // 'newest' | 'oldest'
       };
 
+      // 金額欄：デフォルト2、最大8
+      var MAX_AMOUNT_SLOTS = 8;
+      var MIN_AMOUNT_SLOTS = 2;
+
+      function getAmountSlots(slip) {
+        var s = slip || {};
+        var slots = MIN_AMOUNT_SLOTS;
+        var i;
+        for (i = MIN_AMOUNT_SLOTS + 1; i <= MAX_AMOUNT_SLOTS; i++) {
+          if (num(s['amount' + i]) > 0) slots = i;
+        }
+        var stored = num(s.amountSlots);
+        if (stored > slots) slots = stored;
+        if (slots < MIN_AMOUNT_SLOTS) slots = MIN_AMOUNT_SLOTS;
+        if (slots > MAX_AMOUNT_SLOTS) slots = MAX_AMOUNT_SLOTS;
+        return slots;
+      }
+
+      function sumServiceAmounts(s) {
+        var total = 0;
+        var i;
+        for (i = 1; i <= MAX_AMOUNT_SLOTS; i++) {
+          total += num(s['amount' + i]);
+        }
+        return total;
+      }
+
       // ---- Utilities ----
       function yen(n) {
         return '¥' + Math.round(Number(n) || 0).toLocaleString('ja-JP');
@@ -584,8 +611,8 @@
             if (seen[r.id]) throw new Error('伝票IDが重複しています');
             seen[r.id] = true;
           }
-          ['amount1', 'amount2', 'amount3', 'amount4', 'amount', 'retail',
-           'retailAmount', 'pointUsed', 'nominationFee', 'cashPaid', 'cardPaid'].forEach(function (key) {
+          ['amount1', 'amount2', 'amount3', 'amount4', 'amount5', 'amount6', 'amount7', 'amount8',
+           'amount', 'retail', 'retailAmount', 'pointUsed', 'nominationFee', 'cashPaid', 'cardPaid'].forEach(function (key) {
             if (r[key] !== undefined && r[key] !== null && r[key] !== '' &&
                 (!isFinite(Number(r[key])) || Number(r[key]) < 0)) {
               throw new Error('金額に不正な値があります');
@@ -659,10 +686,15 @@
       // Normalize slip (旧 paymentMethod も paymentMode に変換)
       function normalizeSlip(raw) {
         var r = raw || {};
-        var a1 = r.amount1 !== undefined ? num(r.amount1) : (r.amount !== undefined ? num(r.amount) : 0);
-        var a2 = r.amount2 !== undefined ? num(r.amount2) : 0;
-        var a3 = r.amount3 !== undefined ? num(r.amount3) : 0;
-        var a4 = r.amount4 !== undefined ? num(r.amount4) : 0;
+        var amounts = {};
+        var i;
+        for (i = 1; i <= MAX_AMOUNT_SLOTS; i++) {
+          if (i === 1 && r.amount1 === undefined && r.amount !== undefined) {
+            amounts.amount1 = Math.max(0, num(r.amount));
+          } else {
+            amounts['amount' + i] = Math.max(0, num(r['amount' + i]));
+          }
+        }
         var retailVal = r.retail !== undefined ? num(r.retail) : (r.retailAmount !== undefined ? num(r.retailAmount) : 0);
         var isNom = r.customerType === 'nomination' || r.type === 'nomination' || Boolean(r.isNomination);
         var freeType = r.freeType === 'new' ? 'new' : 'repeat';
@@ -673,15 +705,11 @@
           mode = r.paymentMethod === 'card' ? 'card' : 'cash';
         }
 
-        return {
+        var normalized = {
           id: r.id || genId(),
           date: r.date || todayStr(),
           menuNote: typeof r.menuNote === 'string' ? r.menuNote : '',
           customerName: typeof r.customerName === 'string' ? r.customerName : '',
-          amount1: Math.max(0, a1),
-          amount2: Math.max(0, a2),
-          amount3: Math.max(0, a3),
-          amount4: Math.max(0, a4),
           retail: Math.max(0, retailVal),
           paymentMode: mode,
           cashPaid: Math.max(0, num(r.cashPaid)),
@@ -691,8 +719,17 @@
           customerType: isNom ? 'nomination' : 'free',
           isNomination: isNom,
           freeType: freeType,
-          nominationFee: Math.max(0, num(r.nominationFee))
+          nominationFee: Math.max(0, num(r.nominationFee)),
+          amountSlots: MIN_AMOUNT_SLOTS
         };
+        for (i = 1; i <= MAX_AMOUNT_SLOTS; i++) {
+          normalized['amount' + i] = amounts['amount' + i];
+        }
+        if (r.amountSlots !== undefined && r.amountSlots !== null && r.amountSlots !== '') {
+          normalized.amountSlots = Math.round(Number(r.amountSlots)) || MIN_AMOUNT_SLOTS;
+        }
+        normalized.amountSlots = getAmountSlots(normalized);
+        return normalized;
       }
 
       function findSlipById(id) {
@@ -705,11 +742,8 @@
       // 金額・氏名・メモがすべて空の伝票かどうか
       function isEmptySlip(s) {
         if (!s) return true;
+        if (sumServiceAmounts(s) !== 0) return false;
         return (
-          num(s.amount1) === 0 &&
-          num(s.amount2) === 0 &&
-          num(s.amount3) === 0 &&
-          num(s.amount4) === 0 &&
           num(s.retail) === 0 &&
           num(s.pointUsed) === 0 &&
           num(s.nominationFee) === 0 &&
@@ -849,7 +883,7 @@
 
       // ---- Calculations ----
       function calcSlip(s) {
-        var serviceSubtotal = num(s.amount1) + num(s.amount2) + num(s.amount3) + num(s.amount4);
+        var serviceSubtotal = sumServiceAmounts(s);
         var isNom = s.customerType === 'nomination' || s.isNomination;
         var nomFee = isNom ? Math.max(0, num(s.nominationFee)) : 0;
         var retail = Math.max(0, num(s.retail));
@@ -1204,29 +1238,33 @@
             '</button>' +
           '</div>' +
 
-          // 2x2 Service Amount Inputs
-          '<div class="grid grid-cols-2 gap-2">' +
-            '<div class="min-w-0">' +
-              '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額1（円）</label>' +
-              '<input type="number" step="1" inputmode="numeric" data-field="amount1" value="' + (slip.amount1 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
-            '</div>' +
-            '<div class="min-w-0">' +
-              '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額2（円）</label>' +
-              '<input type="number" step="1" inputmode="numeric" data-field="amount2" value="' + (slip.amount2 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
-            '</div>' +
-            '<div class="min-w-0">' +
-              '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額3（円）</label>' +
-              '<input type="number" step="1" inputmode="numeric" data-field="amount3" value="' + (slip.amount3 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
-            '</div>' +
-            '<div class="min-w-0">' +
-              '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額4（円）</label>' +
-              '<input type="number" step="1" inputmode="numeric" data-field="amount4" value="' + (slip.amount4 || '') + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
-            '</div>' +
-          '</div>' +
+          // 金額欄（デフォルト2・＋で最大8まで）
+          (function () {
+            var slots = getAmountSlots(slip);
+            var html = '<div class="grid grid-cols-2 gap-2">';
+            var i;
+            for (i = 1; i <= slots; i++) {
+              var key = 'amount' + i;
+              var val = slip[key] || '';
+              html +=
+                '<div class="min-w-0">' +
+                  '<label class="block text-[10px] font-bold text-slate-500 mb-0.5">金額' + i + '（円）</label>' +
+                  '<input type="number" step="1" inputmode="numeric" data-field="' + key + '" value="' + val + '" placeholder="0" class="w-full min-h-[42px] px-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-teal-500">' +
+                '</div>';
+            }
+            html += '</div>';
+            if (slots < MAX_AMOUNT_SLOTS) {
+              html +=
+                '<button type="button" data-action="add-amount" class="w-full min-h-[36px] mt-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-600">' +
+                  '＋ 金額欄を追加（' + slots + '/' + MAX_AMOUNT_SLOTS + '）' +
+                '</button>';
+            }
+            return html;
+          })() +
 
           // Subtotal row
-          '<div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-1.5 text-xs">' +
-            '<span class="text-slate-600 font-semibold">施術小計（金額1〜4）</span>' +
+          '<div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-1.5 text-xs mt-2">' +
+            '<span class="text-slate-600 font-semibold">施術小計</span>' +
             '<span class="js-subtotal font-bold text-slate-900">' + yen(c.serviceSubtotal) + '</span>' +
           '</div>' +
 
@@ -1848,6 +1886,16 @@
                 if (inp) inp.focus();
               }
             }
+            return;
+          }
+          if (action === 'add-amount') {
+            var curSlots = getAmountSlots(slip);
+            if (curSlots >= MAX_AMOUNT_SLOTS) return;
+            slip.amountSlots = curSlots + 1;
+            saveState();
+            refreshSlipCard(card, slip, idx);
+            var focusField = card.querySelector('[data-field="amount' + slip.amountSlots + '"]');
+            if (focusField) focusField.focus();
             return;
           }
           if (action === 'pay') {
